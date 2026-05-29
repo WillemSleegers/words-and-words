@@ -304,29 +304,29 @@ export default function EditorPage({ params }: EditorPageProps) {
       </div>
 
       {/* Command Sidebar - overlays full height on right side */}
-      {sidebarOpen && (
-        <CommandSidebar
-          open={sidebarOpen}
-          onOpenChange={setSidebarOpen}
-          mode={sidebarMode}
-          onModeChange={setSidebarMode}
-          editor={editor}
-          settings={settings}
-          onSettingsChange={updateSettings}
-          onShowShortcuts={() => setShowShortcuts(true)}
-          onShowVariables={() => setShowVariables(true)}
-          documentTitle={document?.title || "Untitled"}
-          documentFont={document?.font || "system"}
-          variables={document?.variables || []}
-          comments={document?.comments || []}
-          onCommentsChange={handleCommentsChange}
-          addCommentMode={addCommentMode}
-          onAddCommentModeChange={setAddCommentMode}
-          commentFocusKey={commentFocusKey}
-          activeCommentId={activeCommentId}
-          onActiveCommentIdChange={setActiveCommentId}
-        />
-      )}
+      {/* Rendered unconditionally so CommandSidebar can animate itself out;
+          it returns null once closed and its exit animation has finished. */}
+      <CommandSidebar
+        open={sidebarOpen}
+        onOpenChange={setSidebarOpen}
+        mode={sidebarMode}
+        onModeChange={setSidebarMode}
+        editor={editor}
+        settings={settings}
+        onSettingsChange={updateSettings}
+        onShowShortcuts={() => setShowShortcuts(true)}
+        onShowVariables={() => setShowVariables(true)}
+        documentTitle={document?.title || "Untitled"}
+        documentFont={document?.font || "system"}
+        variables={document?.variables || []}
+        comments={document?.comments || []}
+        onCommentsChange={handleCommentsChange}
+        addCommentMode={addCommentMode}
+        onAddCommentModeChange={setAddCommentMode}
+        commentFocusKey={commentFocusKey}
+        activeCommentId={activeCommentId}
+        onActiveCommentIdChange={setActiveCommentId}
+      />
 
       <StatusBar
         editor={editor}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { Editor } from '@tiptap/react'
 import type { Settings as SettingsType } from '@/lib/settings'
 import type { Comment, FontFamily, Variable as VariableType } from '@/lib/documents/types'
@@ -55,6 +55,12 @@ export function CommandSidebar({
   activeCommentId,
   onActiveCommentIdChange,
 }: CommandSidebarProps) {
+  // Keep the panel mounted while it animates out, then unmount on animationend.
+  // `rendered` is flipped on during render when opening (no effect needed) and
+  // off only once the close animation has finished.
+  const [rendered, setRendered] = useState(open)
+  if (open && !rendered) setRendered(true)
+
   // Handle escape key to close sidebar
   useEffect(() => {
     if (!open) return
@@ -70,7 +76,7 @@ export function CommandSidebar({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [open, onOpenChange, editor])
 
-  if (!open) return null
+  if (!rendered) return null
 
   const close = () => onOpenChange(false)
 
@@ -135,10 +141,18 @@ export function CommandSidebar({
     )
   }
 
-  // Single shared shell for every mode: positioning, chrome, and the enter
-  // animation live here instead of being duplicated across each panel.
+  // Single shared shell for every mode: positioning, chrome, and the enter/exit
+  // animation live here instead of being duplicated across each panel. The
+  // panel stays mounted while data-state="closed" plays the slide-out, then
+  // unmounts when that animation ends.
   return (
-    <div className="absolute right-0 top-0 bottom-0 w-72 border-l bg-background flex flex-col shadow-lg z-20 animate-in slide-in-from-right fade-in-0 duration-200">
+    <div
+      data-state={open ? 'open' : 'closed'}
+      onAnimationEnd={e => {
+        if (e.target === e.currentTarget && !open) setRendered(false)
+      }}
+      className="absolute right-0 top-0 bottom-0 w-72 border-l bg-background flex flex-col shadow-lg z-20 duration-200 data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=closed]:fade-out-0"
+    >
       {content}
     </div>
   )
