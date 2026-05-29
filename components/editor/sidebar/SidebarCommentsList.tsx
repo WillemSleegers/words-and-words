@@ -207,17 +207,22 @@ export function SidebarCommentsList({
     })
   }, [activeCommentId])
 
+  // Id of the selected thread (selection is an index into the navigable list).
+  // Derived during render so the highlight effect can depend on this primitive
+  // instead of the whole array — it then runs only when the active comment
+  // actually changes, with no array-identity churn.
+  const selectedThreadId = navigableThreadIds[selectedIndex] ?? null
+
   // Highlight the active comment's text in the editor
   useEffect(() => {
     if (!editor || editor.isDestroyed) return
-    const activeId = navigableThreadIds[selectedIndex] ?? null
-    editor.commands.setActiveComment(activeId)
+    editor.commands.setActiveComment(selectedThreadId)
     return () => {
       if (editor && !editor.isDestroyed) {
         editor.commands.setActiveComment(null)
       }
     }
-  }, [selectedIndex, editor, navigableThreadIds])
+  }, [selectedThreadId, editor])
 
   function toggleThread(threadId: string) {
     setExpandedThreadId(expandedThreadId === threadId ? null : threadId)
