@@ -15,7 +15,7 @@ interface SidebarVariableInsertProps {
 
 export function SidebarVariableInsert({ onModeChange, onClose, editor, variables }: SidebarVariableInsertProps) {
   return (
-    <div className="absolute right-0 top-0 bottom-0 w-72 border-l bg-background flex flex-col shadow-lg z-20">
+    <>
       <SidebarHeader
         title="Insert Variable"
         onBack={() => onModeChange('commands')}
@@ -45,6 +45,6 @@ export function SidebarVariableInsert({ onModeChange, onClose, editor, variables
           ))
         )}
       </div>
-    </div>
+    </>
   )
 }

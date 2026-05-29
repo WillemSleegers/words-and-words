@@ -19,7 +19,7 @@ export function SidebarFontPicker({ onModeChange, onClose, editor }: SidebarFont
   }
 
   return (
-    <div className="absolute right-0 top-0 bottom-0 w-72 border-l bg-background flex flex-col shadow-lg z-20">
+    <>
       <SidebarHeader
         title="Select Font"
         onBack={() => onModeChange('commands')}
@@ -40,6 +40,6 @@ export function SidebarFontPicker({ onModeChange, onClose, editor }: SidebarFont
           </button>
         ))}
       </div>
-    </div>
+    </>
   )
 }

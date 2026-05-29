@@ -417,7 +417,7 @@ export function SidebarCommentsList({
   }
 
   return (
-    <div className="absolute right-0 top-0 bottom-0 w-72 border-l bg-background flex flex-col shadow-lg z-20">
+    <>
       <SidebarHeader title="Comments" onBack={onBack} onClose={onClose} />
 
       <div ref={listRef} className="flex-1 overflow-y-auto outline-none" tabIndex={-1} onKeyDown={handleListKeyDown}>
@@ -495,6 +495,6 @@ export function SidebarCommentsList({
           </div>
         )}
       </div>
-    </div>
+    </>
   )
 }

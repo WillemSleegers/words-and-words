@@ -96,7 +96,7 @@ export function SidebarFindReplace({ mode, onModeChange, onClose, editor }: Side
   }
 
   return (
-    <div className="absolute right-0 top-0 bottom-0 w-72 border-l bg-background flex flex-col shadow-lg z-20">
+    <>
       <SidebarHeader
         title={mode === 'find' ? 'Find' : 'Find & Replace'}
         onBack={() => onModeChange('commands')}
@@ -226,6 +226,6 @@ export function SidebarFindReplace({ mode, onModeChange, onClose, editor }: Side
           </Button>
         )}
       </div>
-    </div>
+    </>
   )
 }

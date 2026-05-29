@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import type { Editor } from '@tiptap/react'
 import type { Settings as SettingsType } from '@/lib/settings'
 import type { Comment, FontFamily, Variable as VariableType } from '@/lib/documents/types'
@@ -74,8 +74,9 @@ export function CommandSidebar({
 
   const close = () => onOpenChange(false)
 
+  let content: ReactNode
   if (mode === 'find' || mode === 'find-replace') {
-    return (
+    content = (
       <SidebarFindReplace
         mode={mode}
         onModeChange={onModeChange}
@@ -83,20 +84,16 @@ export function CommandSidebar({
         editor={editor}
       />
     )
-  }
-
-  if (mode === 'font') {
-    return (
+  } else if (mode === 'font') {
+    content = (
       <SidebarFontPicker
         onModeChange={onModeChange}
         onClose={close}
         editor={editor}
       />
     )
-  }
-
-  if (mode === 'variables') {
-    return (
+  } else if (mode === 'variables') {
+    content = (
       <SidebarVariableInsert
         onModeChange={onModeChange}
         onClose={close}
@@ -104,10 +101,8 @@ export function CommandSidebar({
         variables={variables}
       />
     )
-  }
-
-  if (mode === 'comments') {
-    return (
+  } else if (mode === 'comments') {
+    content = (
       <SidebarCommentsList
         editor={editor}
         comments={comments}
@@ -121,22 +116,30 @@ export function CommandSidebar({
         onActiveCommentIdChange={onActiveCommentIdChange}
       />
     )
+  } else {
+    content = (
+      <SidebarCommandList
+        onModeChange={onModeChange}
+        onClose={close}
+        editor={editor}
+        settings={settings}
+        onSettingsChange={onSettingsChange}
+        onShowShortcuts={onShowShortcuts}
+        onShowVariables={onShowVariables}
+        documentTitle={documentTitle}
+        documentFont={documentFont}
+        variables={variables}
+        onAddComment={() => { onAddCommentModeChange(true); onModeChange('comments') }}
+        onShowComments={() => { onAddCommentModeChange(false); onModeChange('comments') }}
+      />
+    )
   }
 
+  // Single shared shell for every mode: positioning, chrome, and the enter
+  // animation live here instead of being duplicated across each panel.
   return (
-    <SidebarCommandList
-      onModeChange={onModeChange}
-      onClose={close}
-      editor={editor}
-      settings={settings}
-      onSettingsChange={onSettingsChange}
-      onShowShortcuts={onShowShortcuts}
-      onShowVariables={onShowVariables}
-      documentTitle={documentTitle}
-      documentFont={documentFont}
-      variables={variables}
-      onAddComment={() => { onAddCommentModeChange(true); onModeChange('comments') }}
-      onShowComments={() => { onAddCommentModeChange(false); onModeChange('comments') }}
-    />
+    <div className="absolute right-0 top-0 bottom-0 w-72 border-l bg-background flex flex-col shadow-lg z-20 animate-in slide-in-from-right fade-in-0 duration-200">
+      {content}
+    </div>
   )
 }

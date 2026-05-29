@@ -204,7 +204,7 @@ export function SidebarCommandList({
   }
 
   return (
-    <div className="absolute right-0 top-0 bottom-0 w-72 border-l bg-background flex flex-col shadow-lg z-20">
+    <>
       <SidebarHeader title="Commands" onClose={onClose} />
 
       <div className="p-3 border-b">
@@ -285,6 +285,6 @@ export function SidebarCommandList({
           })()
         )}
       </div>
-    </div>
+    </>
   )
 }
