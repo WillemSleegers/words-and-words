@@ -21,13 +21,6 @@ one-click Table of Contents navigation.
 
 ## Design Decisions
 
-### Layout
-
-- Floating back button (top-left), command button (top-right)
-- Optional Table of Contents sidebar left of content (lg+ screens)
-- Editor content centered, max-width 3xl
-- Word/character counter + save status fixed bottom-center (`StatusBar`)
-
 ### Settings
 
 Stored in localStorage (`lib/settings.ts`): `theme`, `showCounter`/`counter`,
