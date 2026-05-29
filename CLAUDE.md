@@ -4,15 +4,10 @@ A minimal, distraction-free text editor.
 
 ## Tech Stack
 
-- **Framework**: Next.js 16 (App Router) with React Compiler
-- **Editor**: Tiptap v3
-- **Styling**: Tailwind CSS 4 with OKLCH colors
+- **Framework**: Next.js (App Router) with React Compiler
+- **Editor**: Tiptap
+- **Styling**: Tailwind CSS with OKLCH colors
 - **Components**: shadcn/ui
-
-Entry points: `app/editor/[id]/page.tsx` (editor), `app/page.tsx` (document list).
-Custom Tiptap extensions live in `lib/editor/extensions/`; document storage in
-`lib/documents/`. Use the filesystem to discover the rest — this file documents
-*decisions*, not the file tree.
 
 ## Design Philosophy
 
@@ -83,11 +78,7 @@ globally via `showCollapsibleSections`.
 
 - **Tiptap storage**: read via `getExtensionStorage<T>(editor, name)` (`lib/editor/storage.ts`), never `editor.storage as unknown as {...}`.
 - **Tiptap v3**: use `useEditorState` for reactive `editor.isActive()`; disable `link: false` in StarterKit when configuring Link separately.
-- **React Compiler** (`reactCompiler: true`): **never add manual `useCallback`/`useMemo`** — that is the compiler's job. `react-hooks/exhaustive-deps` is not compiler-aware, so its *suggested* fix ("wrap in useCallback/useMemo") is always wrong here. But the warning itself usually points at a real issue, so fix it the right way instead of suppressing:
-  - **Depend on what you use.** If an effect depends on a derived array/object but only reads one value out of it, derive that value during render and depend on the primitive (see `selectedThreadId` in `SidebarCommentsList`). This removes the warning *and* stops the effect re-running every render.
-  - **Adjust-state-on-change** belongs during render (compare to a `prev*` state), not in an effect.
-  - **Event subscriptions** that must read fresh values: bind once and read the latest handler from a ref (see `useAutoSave` and the keyboard listener in the editor page). Refs are fine — they aren't what the no-manual-memo rule targets.
-  - Only leave a warning if none of the above apply and it's genuinely a compiler false-positive — and say so explicitly.
+- **React Compiler** (`reactCompiler: true`): **never add manual `useCallback`/`useMemo`**
 - **No timeout hacks**: don't use `setTimeout` to paper over render/ordering races — fix the root cause. Intentional time-based behavior (auto-save debounce, "Saved" indicator) is fine.
 - **OKLCH colors**: use direct `oklch()` values, not relative `oklch(from var(...))` (limited browser support).
 - **Tests**: Vitest (`npm test`), files next to code (`*.test.ts`), jsdom + `vitest.setup.ts` localStorage polyfill.
