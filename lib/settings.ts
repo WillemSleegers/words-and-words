@@ -25,7 +25,14 @@ const defaultSettings: Settings = {
   showSaveStatus: true,
 }
 
-export function getSettings(): Settings {
+// Settings behave as a small external store so components can read them via
+// useSyncExternalStore — no mount effect, hydration-safe, and shared across
+// every consumer. `cache` holds a stable snapshot reference (required by
+// useSyncExternalStore) that only changes when settings actually change.
+let cache: Settings | null = null
+const listeners = new Set<() => void>()
+
+function readFromStorage(): Settings {
   if (typeof window === "undefined") return defaultSettings
 
   const stored = localStorage.getItem(STORAGE_KEY)
@@ -38,7 +45,27 @@ export function getSettings(): Settings {
   }
 }
 
+export function getSettings(): Settings {
+  if (cache === null) cache = readFromStorage()
+  return cache
+}
+
+/** Server/initial snapshot for useSyncExternalStore (hydration-safe). */
+export function getServerSettings(): Settings {
+  return defaultSettings
+}
+
+export function subscribeSettings(callback: () => void): () => void {
+  listeners.add(callback)
+  return () => {
+    listeners.delete(callback)
+  }
+}
+
 export function saveSettings(settings: Settings): void {
-  if (typeof window === "undefined") return
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
+  cache = settings
+  if (typeof window !== "undefined") {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
+  }
+  listeners.forEach(listener => listener())
 }

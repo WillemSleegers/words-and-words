@@ -174,24 +174,38 @@ export function SidebarCommentsList({
     }
   }, [expandedThreadId, addMode])
 
-  // Reset selection when thread list changes
-  useEffect(() => {
+  // Reset selection when the thread list size changes (adjust-on-change during
+  // render, per the React docs, rather than in an effect)
+  const [prevThreadCount, setPrevThreadCount] = useState(navigableThreadIds.length)
+  if (prevThreadCount !== navigableThreadIds.length) {
+    setPrevThreadCount(navigableThreadIds.length)
     setSelectedIndex(0)
-  }, [navigableThreadIds.length])
+  }
 
-  // Sync selectedIndex from activeCommentId (set when clicking a comment in the editor)
+  // Sync selection/expansion when the active comment changes (set by clicking a
+  // comment in the editor). The state adjustment happens during render; the
+  // focus/scroll is a DOM side effect and stays in the effect below.
+  const [prevActiveCommentId, setPrevActiveCommentId] = useState(activeCommentId)
+  if (prevActiveCommentId !== activeCommentId) {
+    setPrevActiveCommentId(activeCommentId)
+    if (activeCommentId) {
+      setExpandedThreadId(null)
+      const idx = navigableThreadIds.indexOf(activeCommentId)
+      if (idx >= 0) setSelectedIndex(idx)
+    }
+  }
+
+  // After a comment is activated from the editor, focus the list and scroll the
+  // now-selected thread into view. The render block above has already updated
+  // the selection, so we only need to react to activeCommentId changing; the
+  // querySelector is self-guarding if nothing is selected.
   useEffect(() => {
     if (!activeCommentId) return
-    setExpandedThreadId(null)
-    const idx = navigableThreadIds.indexOf(activeCommentId)
-    if (idx >= 0) {
-      setSelectedIndex(idx)
-      requestAnimationFrame(() => {
-        listRef.current?.focus()
-        listRef.current?.querySelector(`[data-selected="true"]`)?.scrollIntoView({ block: 'nearest' })
-      })
-    }
-  }, [activeCommentId, navigableThreadIds])
+    requestAnimationFrame(() => {
+      listRef.current?.focus()
+      listRef.current?.querySelector(`[data-selected="true"]`)?.scrollIntoView({ block: 'nearest' })
+    })
+  }, [activeCommentId])
 
   // Highlight the active comment's text in the editor
   useEffect(() => {

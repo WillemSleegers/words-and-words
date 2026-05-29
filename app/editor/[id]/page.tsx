@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, use } from "react"
+import { useEffect, useRef, useState, use } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Command } from "lucide-react"
 import { documentStorage, type Document } from "@/lib/documents"
@@ -118,9 +118,12 @@ export default function EditorPage({ params }: EditorPageProps) {
   // A failed auto-save or metadata save surfaces as an error in the status bar
   const displaySaveStatus = saveError ? "error" : saveStatus
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts. Bind the listener once and read the latest handlers from
+  // a ref, so it never needs rebinding (same pattern as the editor subscription
+  // in useAutoSave — fresh closures without manual memoization).
+  const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {})
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
+    keyHandlerRef.current = (e: KeyboardEvent) => {
       // Save
       if ((e.metaKey || e.ctrlKey) && e.key === "s") {
         e.preventDefault()
@@ -144,9 +147,12 @@ export default function EditorPage({ params }: EditorPageProps) {
         handleAddComment()
       }
     }
-    window.addEventListener("keydown", handleKeyDown)
-    return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [saveNow, handleAddComment, settings.showComments])
+  })
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => keyHandlerRef.current(e)
+    window.addEventListener("keydown", handler)
+    return () => window.removeEventListener("keydown", handler)
+  }, [])
 
   async function handleVariablesChange(newVariables: Variable[]) {
     if (!document) return

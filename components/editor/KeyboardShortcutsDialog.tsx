@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useSyncExternalStore } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -172,53 +172,56 @@ function ShortcutRow({ shortcut, pressedKeys }: { shortcut: Shortcut; pressedKey
 
 export function KeyboardShortcutsDialog({ open, onOpenChange }: KeyboardShortcutsDialogProps) {
   const [pressedKeys, setPressedKeys] = useState<Set<string>>(new Set())
-  const [mac, setMac] = useState(false)
-
-  // Detect platform on mount
-  useEffect(() => {
-    setMac(isMac())
-  }, [])
+  // Platform is a browser-only value; read it via useSyncExternalStore so it's
+  // hydration-safe (server → false) without a mount effect. It never changes,
+  // so the subscribe callback is a no-op.
+  const mac = useSyncExternalStore(
+    () => () => {},
+    () => isMac(),
+    () => false,
+  )
 
   const shortcutGroups = useMemo(() => getShortcutGroups(mac), [mac])
 
-  function handleKeyDown(e: KeyboardEvent) {
-    // Don't track if dialog is closed
-    if (!open) return
+  // Clear pressed keys when the dialog closes (adjust state on prop change,
+  // done during render per the React docs rather than in an effect).
+  const [prevOpen, setPrevOpen] = useState(open)
+  if (prevOpen !== open) {
+    setPrevOpen(open)
+    if (!open) setPressedKeys(new Set())
+  }
 
-    // Prevent default to stop browser shortcuts from firing
-    e.preventDefault()
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      // Don't track if dialog is closed
+      if (!open) return
 
-    // Build the set of currently pressed modifier keys + the main key
-    const keys = new Set<string>()
-    if (e.ctrlKey || e.metaKey) keys.add(mac ? '⌘' : 'CTRL')
-    if (e.altKey) keys.add(mac ? '⌥' : 'ALT')
-    if (e.shiftKey) keys.add(mac ? '⇧' : 'SHIFT')
+      // Prevent default to stop browser shortcuts from firing
+      e.preventDefault()
 
-    // Add the actual key if it's not a modifier itself
-    const normalizedKey = normalizeKey(e.key, mac)
-    const modifiers = mac
-      ? ['⌘', '⌥', '⇧', '⌃']
-      : ['CTRL', 'ALT', 'SHIFT', 'META', 'CONTROL']
-    if (!modifiers.includes(normalizedKey)) {
-      keys.add(normalizedKey)
+      // Build the set of currently pressed modifier keys + the main key
+      const keys = new Set<string>()
+      if (e.ctrlKey || e.metaKey) keys.add(mac ? '⌘' : 'CTRL')
+      if (e.altKey) keys.add(mac ? '⌥' : 'ALT')
+      if (e.shiftKey) keys.add(mac ? '⇧' : 'SHIFT')
+
+      // Add the actual key if it's not a modifier itself
+      const normalizedKey = normalizeKey(e.key, mac)
+      const modifiers = mac
+        ? ['⌘', '⌥', '⇧', '⌃']
+        : ['CTRL', 'ALT', 'SHIFT', 'META', 'CONTROL']
+      if (!modifiers.includes(normalizedKey)) {
+        keys.add(normalizedKey)
+      }
+
+      setPressedKeys(keys)
     }
 
-    setPressedKeys(keys)
-  }
-
-  function handleKeyUp() {
-    // Clear all keys on any key release for cleaner UX
-    setPressedKeys(new Set())
-  }
-
-  // Clear pressed keys when dialog closes
-  useEffect(() => {
-    if (!open) {
+    function handleKeyUp() {
+      // Clear all keys on any key release for cleaner UX
       setPressedKeys(new Set())
     }
-  }, [open])
 
-  useEffect(() => {
     window.addEventListener('keydown', handleKeyDown)
     window.addEventListener('keyup', handleKeyUp)
 
@@ -226,7 +229,7 @@ export function KeyboardShortcutsDialog({ open, onOpenChange }: KeyboardShortcut
       window.removeEventListener('keydown', handleKeyDown)
       window.removeEventListener('keyup', handleKeyUp)
     }
-  }, [handleKeyDown, handleKeyUp])
+  }, [open, mac])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

@@ -97,10 +97,13 @@ export function SidebarCommandList({
     commandInputRef.current?.focus()
   }, [])
 
-  // Reset selection when search changes
-  useEffect(() => {
+  // Reset selection when search changes (adjust state on change during render,
+  // per the React docs, rather than in an effect)
+  const [prevSearch, setPrevSearch] = useState(search)
+  if (prevSearch !== search) {
+    setPrevSearch(search)
     setSelectedIndex(0)
-  }, [search])
+  }
 
   function runCommand(action: () => void) {
     action()

@@ -1,31 +1,32 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { useTheme } from 'next-themes'
-import { getSettings, saveSettings, type Settings } from '@/lib/settings'
+import {
+  getSettings,
+  getServerSettings,
+  saveSettings,
+  subscribeSettings,
+  type Settings,
+} from '@/lib/settings'
 
 export function useSettings() {
-  const [settings, setSettingsState] = useState<Settings>(() => getSettings())
-  const [isLoaded, setIsLoaded] = useState(false)
+  const settings = useSyncExternalStore(
+    subscribeSettings,
+    getSettings,
+    getServerSettings,
+  )
   const { setTheme } = useTheme()
 
-  // Load settings on mount and sync theme with next-themes
+  // Keep next-themes in sync with our stored theme. setTheme is an external
+  // system, so driving it from an effect is the intended use of effects.
   useEffect(() => {
-    const loaded = getSettings()
-    setSettingsState(loaded)
-    setTheme(loaded.theme)
-    setIsLoaded(true)
-  }, [setTheme])
+    setTheme(settings.theme)
+  }, [settings.theme, setTheme])
 
   function updateSettings(updates: Partial<Settings>) {
-    const newSettings = { ...settings, ...updates }
-    setSettingsState(newSettings)
-    saveSettings(newSettings)
-
-    if (updates.theme) {
-      setTheme(updates.theme)
-    }
+    saveSettings({ ...settings, ...updates })
   }
 
-  return { settings, updateSettings, isLoaded }
+  return { settings, updateSettings }
 }
