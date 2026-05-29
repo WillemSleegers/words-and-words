@@ -2,14 +2,13 @@
 
 import type { Editor } from "@tiptap/react"
 import type { Settings } from "@/lib/settings"
+import type { SaveStatus } from "@/hooks/use-auto-save"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-
-type SaveStatus = "idle" | "saving" | "saved"
 
 interface StatusBarProps {
   editor: Editor | null
@@ -32,11 +31,14 @@ export function StatusBar({
   // Don't render if nothing is enabled
   if (!counterVisible && !saveVisible) return null
 
-  const saveLabel = hasUnsavedChanges
-    ? "Unsaved changes"
-    : saveStatus === "saving"
-      ? "Saving..."
-      : "Saved"
+  const saveLabel =
+    saveStatus === "error"
+      ? "Save failed"
+      : hasUnsavedChanges
+        ? "Unsaved changes"
+        : saveStatus === "saving"
+          ? "Saving..."
+          : "Saved"
 
   return (
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-10">
@@ -67,10 +69,11 @@ export function StatusBar({
                 <span
                   className={cn(
                     "size-1.5 rounded-full transition-colors duration-300",
-                    hasUnsavedChanges && "bg-amber-500",
-                    !hasUnsavedChanges && saveStatus === "saving" && "bg-muted-foreground animate-pulse",
-                    !hasUnsavedChanges && saveStatus === "saved" && "bg-green-500",
-                    !hasUnsavedChanges && saveStatus === "idle" && "bg-muted-foreground/40"
+                    saveStatus === "error" && "bg-red-500",
+                    saveStatus !== "error" && hasUnsavedChanges && "bg-amber-500",
+                    saveStatus !== "error" && !hasUnsavedChanges && saveStatus === "saving" && "bg-muted-foreground animate-pulse",
+                    saveStatus !== "error" && !hasUnsavedChanges && saveStatus === "saved" && "bg-green-500",
+                    saveStatus !== "error" && !hasUnsavedChanges && saveStatus === "idle" && "bg-muted-foreground/40"
                   )}
                 />
               </span>

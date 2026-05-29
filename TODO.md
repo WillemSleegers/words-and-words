@@ -59,16 +59,37 @@
 
 ## Code Improvements
 
+### Code Review Findings (2026-05-29)
+
+#### Bugs / Data Durability
+
+- [x] **Document title is never persisted** — `getDocumentTitle()` derives the title from the title node (or first heading) and `useAutoSave` persists it alongside content; the loaded `document` state is refreshed from the saved result so the sidebar/list stay in sync.
+- [x] **Save failures are swallowed silently** — auto-save now has an `error` status; variable/comment save failures `console.error` and surface a red error dot in the `StatusBar`.
+
+#### Cleanup
+
+- [x] Remove dead code (`FindReplaceBar.tsx`, `SidebarCommentThread.tsx`)
+- [x] Update `CLAUDE.md` — structure tree refreshed, bubble-menu references removed, save architecture + storage helper + testing documented.
+
+#### Lint (was 14 errors, 12 warnings → 6 errors, 5 warnings)
+
+- [x] `no-this-alias` in `comment-mark.ts`
+- [x] `jsx-a11y/alt-text` (2) — aliased lucide `Image` icon to `ImageIcon`
+- [x] Unused vars (`collapsible-headings.ts`, `title-subtitle.ts`, `export-to-word.ts`)
+- [x] Auto-save `refs` / `exhaustive-deps` errors — resolved by the save-flow rewrite
+- [ ] Remaining 6 `set-state-in-effect` errors in `use-settings.ts`, `SidebarCommentsList.tsx`, `SidebarCommandList.tsx`, `KeyboardShortcutsDialog.tsx` — legitimate-but-flagged patterns (localStorage hydration, prop sync); needs careful per-case refactor
+- [ ] 1 `exhaustive-deps` warning on the keyboard-shortcut effect in `page.tsx` (deps are now correct; `handleAddComment` identity churn) — optionally silence with the ref/subscription pattern
+
+#### Testing
+
+- [x] Vitest set up (`npm test`, jsdom + localStorage polyfill); 20 tests covering the localStorage adapter and `getDocumentTitle`
+- [ ] Expand coverage: comment threading/orphan detection, variable resolution, Word export
+
 ### High Priority
 
-- [ ] Fix auto-save `useEffect` circular dependency
-  - `saveDocument` is in the dependency array but captures `document` and `content`
-  - Creates circular dependency flow that could cause issues
-  - Location: `app/editor/[id]/page.tsx`
+- [x] Fix auto-save `useEffect` circular dependency — rewrote the save flow to be event-driven: the editor is the single source of truth and `useAutoSave` subscribes to its `update` event (no mirrored `content` state, no function-in-deps churn).
 
-- [ ] Create typed storage helper for extensions
-  - Eliminate repeated `as unknown as { extensionName: Storage }` casts
-  - Create a utility function like `getExtensionStorage<T>(editor, 'extensionName')`
+- [x] Create typed storage helper for extensions — `getExtensionStorage<T>(editor, name)` in `lib/editor/storage.ts`; all 17 `as unknown as {...}` casts removed.
 
 ### Medium Priority
 

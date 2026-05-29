@@ -3,6 +3,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import type { EditorView } from '@tiptap/pm/view'
 import type { Comment } from '@/lib/documents/types'
+import { getExtensionStorage } from '../storage'
 
 export interface CommentMarkOptions {
   HTMLAttributes: Record<string, unknown>
@@ -132,7 +133,7 @@ export const CommentMark = Mark.create<CommentMarkOptions, CommentMarkStorage>({
       setCommentPreview:
         (from: number, to: number) =>
         ({ editor }) => {
-          const storage = (editor.storage as unknown as { comment: CommentMarkStorage }).comment
+          const storage = getExtensionStorage<CommentMarkStorage>(editor, 'comment')
           if (storage.editorView) {
             storage.editorView.dispatch(
               storage.editorView.state.tr.setMeta(commentPluginKey, { preview: { from, to } })
@@ -143,7 +144,7 @@ export const CommentMark = Mark.create<CommentMarkOptions, CommentMarkStorage>({
       clearCommentPreview:
         () =>
         ({ editor }) => {
-          const storage = (editor.storage as unknown as { comment: CommentMarkStorage }).comment
+          const storage = getExtensionStorage<CommentMarkStorage>(editor, 'comment')
           if (storage.editorView) {
             storage.editorView.dispatch(
               storage.editorView.state.tr.setMeta(commentPluginKey, { preview: null })
@@ -154,7 +155,7 @@ export const CommentMark = Mark.create<CommentMarkOptions, CommentMarkStorage>({
       setActiveComment:
         (commentId: string | null) =>
         ({ editor }) => {
-          const storage = (editor.storage as unknown as { comment: CommentMarkStorage }).comment
+          const storage = getExtensionStorage<CommentMarkStorage>(editor, 'comment')
           storage.activeCommentId = commentId
           // Trigger re-render for active state styling
           if (storage.editorView) {
@@ -168,7 +169,7 @@ export const CommentMark = Mark.create<CommentMarkOptions, CommentMarkStorage>({
   },
 
   addProseMirrorPlugins() {
-    const extension = this
+    const { storage, options } = this
 
     return [
       new Plugin({
@@ -217,10 +218,10 @@ export const CommentMark = Mark.create<CommentMarkOptions, CommentMarkStorage>({
           },
         },
         view: (view) => {
-          extension.storage.editorView = view
+          storage.editorView = view
           return {
             destroy: () => {
-              extension.storage.editorView = null
+              storage.editorView = null
             },
           }
         },
@@ -238,8 +239,8 @@ export const CommentMark = Mark.create<CommentMarkOptions, CommentMarkStorage>({
 
             if (commentMark && commentMark.attrs.commentId) {
               const commentId = commentMark.attrs.commentId as string
-              if (extension.options.onCommentClick) {
-                extension.options.onCommentClick(commentId)
+              if (options.onCommentClick) {
+                options.onCommentClick(commentId)
               }
               return true
             }

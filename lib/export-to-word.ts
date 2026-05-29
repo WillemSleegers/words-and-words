@@ -10,7 +10,6 @@ import {
   TableRow,
   TableCell,
   WidthType,
-  ImageRun,
 } from 'docx'
 import { saveAs } from 'file-saver'
 import type { Editor } from '@tiptap/react'
@@ -284,7 +283,6 @@ function parseBlockElement(el: HTMLElement, variables: Variable[] = []): DocxChi
   // Images - convert to placeholder text (images require base64 which is complex)
   if (tag === 'img') {
     const alt = el.getAttribute('alt') || 'Image'
-    const src = el.getAttribute('src') || ''
     results.push(
       new Paragraph({
         children: [

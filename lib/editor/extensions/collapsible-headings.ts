@@ -40,8 +40,6 @@ function createChevronWidget(
   wrapper.className = 'heading-collapse-wrapper'
   wrapper.setAttribute('contenteditable', 'false')
 
-  let currentIsCollapsed = initialIsCollapsed
-
   const handleToggle = () => {
     if (storage.collapsedHeadings.has(key)) {
       storage.collapsedHeadings.delete(key)
@@ -57,7 +55,6 @@ function createChevronWidget(
   }
 
   const render = (isCollapsed: boolean) => {
-    currentIsCollapsed = isCollapsed
     root.render(
       createElement(CollapseToggleButton, {
         key: `${key}-${isCollapsed}`,

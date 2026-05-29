@@ -16,6 +16,7 @@ import { VariablesDialog } from "@/components/editor/VariablesDialog"
 import type { Comment, Variable } from "@/lib/documents/types"
 import type { VariableNodeStorage } from "@/lib/editor/extensions/variable-node"
 import type { CommentMarkStorage } from "@/lib/editor/extensions/comment-mark"
+import { getExtensionStorage } from "@/lib/editor/storage"
 import { useSettings } from "@/hooks/use-settings"
 import { Button } from "@/components/ui/button"
 import {
@@ -35,8 +36,6 @@ export default function EditorPage({ params }: EditorPageProps) {
   const router = useRouter()
   const [document, setDocument] = useState<Document | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [content, setContent] = useState("")
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [showVariables, setShowVariables] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -44,6 +43,7 @@ export default function EditorPage({ params }: EditorPageProps) {
   const [addCommentMode, setAddCommentMode] = useState(false)
   const [commentFocusKey, setCommentFocusKey] = useState(0)
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState(false)
   const { settings, updateSettings } = useSettings()
 
   const handleCommentClick = (commentId: string) => {
@@ -81,8 +81,6 @@ export default function EditorPage({ params }: EditorPageProps) {
   }
 
   const editor = useDocumentEditor({
-    content,
-    onUpdate: handleContentChange,
     onCommentClick: settings.showComments ? handleCommentClick : undefined,
   })
 
@@ -94,28 +92,31 @@ export default function EditorPage({ params }: EditorPageProps) {
         return
       }
       setDocument(doc)
-      setContent(doc.content)
       setIsLoading(false)
     }
     loadDocument()
   }, [id, router])
 
-  // Update editor content when document loads
+  // Load the document's content into the editor once both are ready. The editor
+  // is the source of truth from here on, so we only seed it while still empty.
   useEffect(() => {
-    if (editor && content && !editor.isDestroyed) {
-      const currentContent = editor.getHTML()
-      if (currentContent !== content && currentContent === "<p></p>") {
-        editor.commands.setContent(content)
-      }
+    if (editor && document && !editor.isDestroyed && editor.isEmpty) {
+      editor.commands.setContent(document.content)
     }
-  }, [editor, content])
+  }, [editor, document])
 
-  const { saveStatus, saveDocument } = useAutoSave({
+  const { saveStatus, hasUnsavedChanges, saveNow } = useAutoSave({
+    editor,
     document,
-    content,
-    hasUnsavedChanges,
-    onSaved: () => setHasUnsavedChanges(false),
+    onSaved: updated => {
+      setSaveError(false)
+      // Keep document state (and thus the title shown in the sidebar / list) in sync
+      setDocument(updated)
+    },
   })
+
+  // A failed auto-save or metadata save surfaces as an error in the status bar
+  const displaySaveStatus = saveError ? "error" : saveStatus
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -123,7 +124,7 @@ export default function EditorPage({ params }: EditorPageProps) {
       // Save
       if ((e.metaKey || e.ctrlKey) && e.key === "s") {
         e.preventDefault()
-        saveDocument()
+        saveNow()
       }
       // Command palette with Cmd+Shift+P
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "p") {
@@ -145,22 +146,15 @@ export default function EditorPage({ params }: EditorPageProps) {
     }
     window.addEventListener("keydown", handleKeyDown)
     return () => window.removeEventListener("keydown", handleKeyDown)
-  }, [saveDocument])
-
-  function handleContentChange(newContent: string) {
-    setContent(newContent)
-    setHasUnsavedChanges(true)
-  }
+  }, [saveNow, handleAddComment, settings.showComments])
 
   async function handleVariablesChange(newVariables: Variable[]) {
     if (!document) return
 
     // Update editor storage so NodeViews can access current values
     if (editor && !editor.isDestroyed) {
-      const storage = editor.storage as unknown as {
-        variable: VariableNodeStorage
-      }
-      storage.variable.variables = newVariables
+      const storage = getExtensionStorage<VariableNodeStorage>(editor, "variable")
+      storage.variables = newVariables
       // Force re-render of all variable nodes
       editor.view.dispatch(editor.state.tr)
     }
@@ -169,18 +163,18 @@ export default function EditorPage({ params }: EditorPageProps) {
     try {
       await documentStorage.update(document.id, { variables: newVariables })
       setDocument({ ...document, variables: newVariables })
-    } catch {
-      // Silent fail
+      setSaveError(false)
+    } catch (error) {
+      console.error("Failed to save variables", error)
+      setSaveError(true)
     }
   }
 
   // Sync variables to editor storage when document loads
   useEffect(() => {
     if (editor && document && !editor.isDestroyed) {
-      const storage = editor.storage as unknown as {
-        variable: VariableNodeStorage
-      }
-      storage.variable.variables = document.variables || []
+      const storage = getExtensionStorage<VariableNodeStorage>(editor, "variable")
+      storage.variables = document.variables || []
     }
   }, [editor, document])
 
@@ -189,10 +183,8 @@ export default function EditorPage({ params }: EditorPageProps) {
 
     // Update editor storage so marks can access comment data
     if (editor && !editor.isDestroyed) {
-      const storage = editor.storage as unknown as {
-        comment: CommentMarkStorage
-      }
-      storage.comment.comments = newComments
+      const storage = getExtensionStorage<CommentMarkStorage>(editor, "comment")
+      storage.comments = newComments
       // Force re-render to update resolved styling
       editor.view.dispatch(editor.state.tr)
     }
@@ -201,18 +193,18 @@ export default function EditorPage({ params }: EditorPageProps) {
     try {
       await documentStorage.update(document.id, { comments: newComments })
       setDocument({ ...document, comments: newComments })
-    } catch {
-      // Silent fail
+      setSaveError(false)
+    } catch (error) {
+      console.error("Failed to save comments", error)
+      setSaveError(true)
     }
   }
 
   // Sync comments to editor storage when document loads
   useEffect(() => {
     if (editor && document && !editor.isDestroyed) {
-      const storage = editor.storage as unknown as {
-        comment: CommentMarkStorage
-      }
-      storage.comment.comments = document.comments || []
+      const storage = getExtensionStorage<CommentMarkStorage>(editor, "comment")
+      storage.comments = document.comments || []
     }
   }, [editor, document])
 
@@ -334,7 +326,7 @@ export default function EditorPage({ params }: EditorPageProps) {
         editor={editor}
         settings={settings}
         onSettingsChange={updateSettings}
-        saveStatus={saveStatus}
+        saveStatus={displaySaveStatus}
         hasUnsavedChanges={hasUnsavedChanges}
       />
 

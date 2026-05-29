@@ -17,7 +17,7 @@ import {
   ListOrdered,
   Quote,
   CodeSquare,
-  Image,
+  Image as ImageIcon,
   Table,
   Link,
   MessageSquare,
@@ -227,7 +227,7 @@ export function EditorContextMenu({
           const url = window.prompt('Image URL:')
           if (url) editor.chain().focus().setImage({ src: url }).run()
         }}>
-          <Image className="mr-2 size-4" />
+          <ImageIcon className="mr-2 size-4" />
           Insert Image
         </ContextMenuItem>
         <ContextMenuItem onSelect={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>

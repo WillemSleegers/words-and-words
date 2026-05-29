@@ -2,6 +2,7 @@ import { Extension } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, EditorView } from '@tiptap/pm/view'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import { getExtensionStorage } from '../storage'
 
 export interface SearchMatch {
   from: number
@@ -71,7 +72,7 @@ export const SearchHighlight = Extension.create<object, SearchHighlightStorage>(
       setSearchTerm:
         (term: string, matchCase: boolean = false) =>
         ({ editor }) => {
-          const storage = (editor.storage as unknown as { searchHighlight: SearchHighlightStorage }).searchHighlight
+          const storage = getExtensionStorage<SearchHighlightStorage>(editor, 'searchHighlight')
           storage.searchTerm = term
           storage.matchCase = matchCase
           storage.matches = findMatches(editor.state.doc, term, matchCase)
@@ -91,7 +92,7 @@ export const SearchHighlight = Extension.create<object, SearchHighlightStorage>(
       clearSearch:
         () =>
         ({ editor }) => {
-          const storage = (editor.storage as unknown as { searchHighlight: SearchHighlightStorage }).searchHighlight
+          const storage = getExtensionStorage<SearchHighlightStorage>(editor, 'searchHighlight')
           storage.searchTerm = ''
           storage.matches = []
           storage.currentIndex = -1
@@ -108,7 +109,7 @@ export const SearchHighlight = Extension.create<object, SearchHighlightStorage>(
       goToNextMatch:
         () =>
         ({ editor }) => {
-          const storage = (editor.storage as unknown as { searchHighlight: SearchHighlightStorage }).searchHighlight
+          const storage = getExtensionStorage<SearchHighlightStorage>(editor, 'searchHighlight')
           if (storage.matches.length === 0) return false
 
           storage.currentIndex = (storage.currentIndex + 1) % storage.matches.length
@@ -142,7 +143,7 @@ export const SearchHighlight = Extension.create<object, SearchHighlightStorage>(
       goToPreviousMatch:
         () =>
         ({ editor }) => {
-          const storage = (editor.storage as unknown as { searchHighlight: SearchHighlightStorage }).searchHighlight
+          const storage = getExtensionStorage<SearchHighlightStorage>(editor, 'searchHighlight')
           if (storage.matches.length === 0) return false
 
           storage.currentIndex =
@@ -179,7 +180,7 @@ export const SearchHighlight = Extension.create<object, SearchHighlightStorage>(
       replaceCurrentMatch:
         (replacement: string) =>
         ({ editor, tr, dispatch }) => {
-          const storage = (editor.storage as unknown as { searchHighlight: SearchHighlightStorage }).searchHighlight
+          const storage = getExtensionStorage<SearchHighlightStorage>(editor, 'searchHighlight')
 
           // Recalculate matches from current doc to ensure positions are accurate
           const currentMatches = findMatches(tr.doc, storage.searchTerm, storage.matchCase)
@@ -214,7 +215,7 @@ export const SearchHighlight = Extension.create<object, SearchHighlightStorage>(
       replaceAllMatches:
         (replacement: string) =>
         ({ editor, tr, dispatch }) => {
-          const storage = (editor.storage as unknown as { searchHighlight: SearchHighlightStorage }).searchHighlight
+          const storage = getExtensionStorage<SearchHighlightStorage>(editor, 'searchHighlight')
 
           // Recalculate matches from current doc
           const currentMatches = findMatches(tr.doc, storage.searchTerm, storage.matchCase)
@@ -243,7 +244,7 @@ export const SearchHighlight = Extension.create<object, SearchHighlightStorage>(
       refreshMatches:
         () =>
         ({ editor }) => {
-          const storage = (editor.storage as unknown as { searchHighlight: SearchHighlightStorage }).searchHighlight
+          const storage = getExtensionStorage<SearchHighlightStorage>(editor, 'searchHighlight')
           if (!storage.searchTerm) return false
 
           storage.matches = findMatches(editor.state.doc, storage.searchTerm, storage.matchCase)

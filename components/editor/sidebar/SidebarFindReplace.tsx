@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { SearchHighlightStorage } from '@/lib/editor/extensions/search-highlight'
+import { getExtensionStorage } from '@/lib/editor/storage'
 import type { SidebarMode } from '../CommandSidebar'
 import { SidebarHeader } from './SidebarHeader'
 
@@ -34,7 +35,7 @@ export function SidebarFindReplace({ mode, onModeChange, onClose, editor }: Side
     editor,
     selector: ({ editor: e }) => {
       if (!e) return { matchCount: 0, currentIndex: -1 }
-      const storage = (e.storage as unknown as Record<string, SearchHighlightStorage>).searchHighlight
+      const storage = getExtensionStorage<SearchHighlightStorage>(e, 'searchHighlight')
       return {
         matchCount: storage?.matches?.length ?? 0,
         currentIndex: storage?.currentIndex ?? -1,

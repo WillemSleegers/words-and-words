@@ -58,7 +58,6 @@ export const Title = Node.create({
         () =>
         ({ commands, state }) => {
           const { selection } = state
-          const node = state.doc.nodeAt(selection.from)
           const parent = selection.$from.parent
 
           if (parent.type.name === this.name) {

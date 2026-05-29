@@ -1,5 +1,6 @@
 import type { Editor } from '@tiptap/react'
 import type { CollapsibleHeadingsStorage } from './extensions/collapsible-headings'
+import { getExtensionStorage } from './storage'
 
 export const fonts = [
   { id: 'system', label: 'System Default', fontFamily: 'system-ui, -apple-system, sans-serif', description: 'Uses your system font' },
@@ -9,6 +10,31 @@ export const fonts = [
   { id: 'merriweather', label: 'Merriweather', fontFamily: 'Merriweather, Georgia, serif', description: 'Readable serif' },
   { id: 'mono', label: 'Monospace', fontFamily: 'ui-monospace, Cascadia Code, Source Code Pro, monospace', description: 'Fixed-width font' },
 ] as const
+
+/**
+ * Derives the document title from the editor's title node. Falls back to the
+ * first heading, then to "Untitled". Used to keep `Document.title` (shown in the
+ * documents list and metadata) in sync with the title typed in the editor.
+ */
+export function getDocumentTitle(editor: Editor | null): string {
+  if (!editor) return "Untitled"
+
+  let titleText = ""
+  let firstHeadingText = ""
+
+  editor.state.doc.descendants(node => {
+    if (titleText) return false
+    if (node.type.name === "title") {
+      titleText = node.textContent.trim()
+      return false
+    }
+    if (!firstHeadingText && node.type.name === "heading") {
+      firstHeadingText = node.textContent.trim()
+    }
+  })
+
+  return titleText || firstHeadingText || "Untitled"
+}
 
 export function getCurrentSectionInfo(editor: Editor | null) {
   if (!editor) return null
@@ -49,8 +75,7 @@ export function getCurrentSectionInfo(editor: Editor | null) {
   if (!currentHeading) return null
 
   const key = `${currentHeading.level}-${currentHeading.index}-${currentHeading.text.slice(0, 50)}`
-  const editorStorage = editor.storage as unknown as { collapsibleHeadings: CollapsibleHeadingsStorage }
-  const storage = editorStorage.collapsibleHeadings
+  const storage = getExtensionStorage<CollapsibleHeadingsStorage>(editor, 'collapsibleHeadings')
   const isCollapsed = storage?.collapsedHeadings?.has(key) ?? false
 
   return { heading: currentHeading, key, isCollapsed }
@@ -61,8 +86,7 @@ export function toggleCurrentSectionCollapse(editor: Editor | null) {
   if (!sectionInfo || !editor) return
 
   const { heading, key } = sectionInfo
-  const editorStorage = editor.storage as unknown as { collapsibleHeadings: CollapsibleHeadingsStorage }
-  const storage = editorStorage.collapsibleHeadings
+  const storage = getExtensionStorage<CollapsibleHeadingsStorage>(editor, 'collapsibleHeadings')
 
   if (storage) {
     if (storage.collapsedHeadings.has(key)) {

@@ -18,7 +18,7 @@ import {
   ListTree,
   Quote,
   CodeSquare,
-  Image,
+  Image as ImageIcon,
   Table,
   Link,
   Undo,
@@ -133,7 +133,7 @@ export function SidebarCommandList({
     { id: 'blockquote', label: 'Blockquote', icon: <Quote className="h-4 w-4" />, action: () => editor?.chain().focus().toggleBlockquote().run(), group: 'Blocks', keywords: ['quote'] },
     { id: 'code-block', label: 'Code Block', icon: <CodeSquare className="h-4 w-4" />, action: () => editor?.chain().focus().toggleCodeBlock().run(), group: 'Blocks', keywords: ['pre', 'syntax'] },
     // Insert
-    { id: 'image', label: 'Insert Image', icon: <Image className="h-4 w-4" />, action: () => { const url = window.prompt('Image URL'); if (url) editor?.chain().focus().setImage({ src: url }).run() }, group: 'Insert', keywords: ['picture'] },
+    { id: 'image', label: 'Insert Image', icon: <ImageIcon className="h-4 w-4" />, action: () => { const url = window.prompt('Image URL'); if (url) editor?.chain().focus().setImage({ src: url }).run() }, group: 'Insert', keywords: ['picture'] },
     { id: 'table', label: 'Insert Table', icon: <Table className="h-4 w-4" />, action: () => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), group: 'Insert', keywords: ['grid'] },
     { id: 'link', label: 'Insert Link', icon: <Link className="h-4 w-4" />, action: () => { const url = window.prompt('URL'); if (url) editor?.chain().focus().setLink({ href: url }).run() }, group: 'Insert', keywords: ['url', 'href'] },
     { id: 'insert-variable', label: 'Insert Variable', icon: <Variable className="h-4 w-4" />, action: () => { onModeChange('variables'); }, group: 'Insert', keywords: ['placeholder', 'template'], hasSubmenu: variables.length > 0 },
