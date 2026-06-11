@@ -1,8 +1,12 @@
-'use client'
+"use client"
 
-import { ChevronLeft, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { ChevronLeft, X } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 interface SidebarHeaderProps {
   title: string
@@ -11,9 +15,14 @@ interface SidebarHeaderProps {
   onClose: () => void
 }
 
-export function SidebarHeader({ title, onBack, backLabel = 'Back to commands', onClose }: SidebarHeaderProps) {
+export function SidebarHeader({
+  title,
+  onBack,
+  backLabel = "Back to commands",
+  onClose,
+}: SidebarHeaderProps) {
   return (
-    <div className="p-3 border-b flex items-center justify-between">
+    <div className="p-2 border-b flex items-center justify-between">
       <h3 className="font-medium text-sm">{title}</h3>
       <div className="flex items-center gap-1">
         {onBack && (

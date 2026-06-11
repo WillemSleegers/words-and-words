@@ -64,7 +64,7 @@ export default function EditorPage({ params }: EditorPageProps) {
     for (const node of [$from.nodeAfter, $from.nodeBefore]) {
       if (existingCommentId) break
       if (node?.isText) {
-        const mark = node.marks.find(m => m.type.name === 'comment')
+        const mark = node.marks.find((m) => m.type.name === "comment")
         if (mark) existingCommentId = mark.attrs.commentId as string
       }
     }
@@ -74,7 +74,7 @@ export default function EditorPage({ params }: EditorPageProps) {
       setAddCommentMode(false)
     } else {
       setAddCommentMode(true)
-      setCommentFocusKey(k => k + 1)
+      setCommentFocusKey((k) => k + 1)
     }
     setSidebarOpen(true)
     setSidebarMode("comments")
@@ -108,7 +108,7 @@ export default function EditorPage({ params }: EditorPageProps) {
   const { saveStatus, hasUnsavedChanges, saveNow } = useAutoSave({
     editor,
     document,
-    onSaved: updated => {
+    onSaved: (updated) => {
       setSaveError(false)
       // Keep document state (and thus the title shown in the sidebar / list) in sync
       setDocument(updated)
@@ -142,7 +142,12 @@ export default function EditorPage({ params }: EditorPageProps) {
         setSidebarMode("find")
       }
       // Add comment with Cmd+Shift+M
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "m" && settings.showComments) {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.shiftKey &&
+        e.key === "m" &&
+        settings.showComments
+      ) {
         e.preventDefault()
         handleAddComment()
       }
@@ -159,7 +164,10 @@ export default function EditorPage({ params }: EditorPageProps) {
 
     // Update editor storage so NodeViews can access current values
     if (editor && !editor.isDestroyed) {
-      const storage = getExtensionStorage<VariableNodeStorage>(editor, "variable")
+      const storage = getExtensionStorage<VariableNodeStorage>(
+        editor,
+        "variable",
+      )
       storage.variables = newVariables
       // Force re-render of all variable nodes
       editor.view.dispatch(editor.state.tr)
@@ -179,7 +187,10 @@ export default function EditorPage({ params }: EditorPageProps) {
   // Sync variables to editor storage when document loads
   useEffect(() => {
     if (editor && document && !editor.isDestroyed) {
-      const storage = getExtensionStorage<VariableNodeStorage>(editor, "variable")
+      const storage = getExtensionStorage<VariableNodeStorage>(
+        editor,
+        "variable",
+      )
       storage.variables = document.variables || []
     }
   }, [editor, document])
@@ -228,9 +239,13 @@ export default function EditorPage({ params }: EditorPageProps) {
   }
 
   return (
-    <div className="h-screen bg-background relative">
-      {/* Floating navigation buttons */}
-      <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
+    <div
+      className={`min-h-screen ${settings.editorStyle === "page" ? "bg-canvas" : "bg-background"}`}
+    >
+      {/* Floating navigation buttons (fixed to the viewport, above the scrolling
+          document). top-6/x-6 lines the command button up exactly with the
+          sidebar's close button, so opening the palette swaps them in place. */}
+      <div className="fixed top-6 left-6 z-10 flex items-center gap-2">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -249,7 +264,7 @@ export default function EditorPage({ params }: EditorPageProps) {
         </Tooltip>
       </div>
 
-      <div className="absolute top-3 right-3 z-10">
+      <div className="fixed top-6 right-6 z-10">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -268,65 +283,57 @@ export default function EditorPage({ params }: EditorPageProps) {
         </Tooltip>
       </div>
 
-      {/* Main content area */}
-      <div className="h-full overflow-hidden">
-        {/* Scrollable content area */}
-        <div
-          className={`h-full overflow-y-auto ${settings.editorStyle === "page" ? "bg-canvas" : ""}`}
-        >
-          <div className="mx-auto px-4 flex justify-center min-h-full">
-            {/* Table of Contents - positioned to the left of content */}
-            {settings.showTableOfContents && (
-              <div className="hidden lg:block w-56 shrink-0 mr-4">
-                <TableOfContents
-                  editor={editor}
-                  className="sticky top-0 max-h-[calc(100vh-3rem)] overflow-y-auto"
-                />
-              </div>
-            )}
-            <div
-              className={`w-full max-w-3xl p-8 ${settings.editorStyle === "page" ? "bg-background shadow-sm" : ""} ${!settings.showCollapsibleSections ? "collapsible-sections-disabled" : ""} ${!settings.showComments ? "comments-disabled" : ""}`}
-            >
-              <EditorContent
-                editor={editor}
-                onAddComment={
-                  settings.showComments ? handleAddComment : undefined
-                }
-                onFindReplace={() => {
-                  setSidebarOpen(true)
-                  setSidebarMode("find-replace")
-                }}
-                onInsertVariable={() => setShowVariables(true)}
-              />
-            </div>
+      {/* Content flows in normal document flow, so the window provides the
+          native system scrollbar (no nested scroll container). */}
+      <div className="mx-auto px-4 flex justify-center min-h-screen">
+        {/* Table of Contents - positioned to the left of content */}
+        {settings.showTableOfContents && (
+          <div className="hidden lg:block w-56 shrink-0 mr-4">
+            <TableOfContents
+              editor={editor}
+              className="sticky top-0 max-h-[calc(100vh-3rem)] overflow-y-auto"
+            />
           </div>
+        )}
+        <div
+          className={`w-full max-w-3xl p-8 ${settings.editorStyle === "page" ? "bg-background shadow-sm" : ""} ${!settings.showCollapsibleSections ? "collapsible-sections-disabled" : ""} ${!settings.showComments ? "comments-disabled" : ""}`}
+        >
+          <EditorContent
+            editor={editor}
+            onAddComment={settings.showComments ? handleAddComment : undefined}
+            onFindReplace={() => {
+              setSidebarOpen(true)
+              setSidebarMode("find-replace")
+            }}
+            onInsertVariable={() => setShowVariables(true)}
+          />
         </div>
       </div>
 
-      {/* Command Sidebar - overlays full height on right side */}
-      {/* Rendered unconditionally so CommandSidebar can animate itself out;
-          it returns null once closed and its exit animation has finished. */}
-      <CommandSidebar
-        open={sidebarOpen}
-        onOpenChange={setSidebarOpen}
-        mode={sidebarMode}
-        onModeChange={setSidebarMode}
-        editor={editor}
-        settings={settings}
-        onSettingsChange={updateSettings}
-        onShowShortcuts={() => setShowShortcuts(true)}
-        onShowVariables={() => setShowVariables(true)}
-        documentTitle={document?.title || "Untitled"}
-        documentFont={document?.font || "system"}
-        variables={document?.variables || []}
-        comments={document?.comments || []}
-        onCommentsChange={handleCommentsChange}
-        addCommentMode={addCommentMode}
-        onAddCommentModeChange={setAddCommentMode}
-        commentFocusKey={commentFocusKey}
-        activeCommentId={activeCommentId}
-        onActiveCommentIdChange={setActiveCommentId}
-      />
+      {/* Command Sidebar - floating island overlay on the right */}
+      {sidebarOpen && (
+        <CommandSidebar
+          open={sidebarOpen}
+          onOpenChange={setSidebarOpen}
+          mode={sidebarMode}
+          onModeChange={setSidebarMode}
+          editor={editor}
+          settings={settings}
+          onSettingsChange={updateSettings}
+          onShowShortcuts={() => setShowShortcuts(true)}
+          onShowVariables={() => setShowVariables(true)}
+          documentTitle={document?.title || "Untitled"}
+          documentFont={document?.font || "system"}
+          variables={document?.variables || []}
+          comments={document?.comments || []}
+          onCommentsChange={handleCommentsChange}
+          addCommentMode={addCommentMode}
+          onAddCommentModeChange={setAddCommentMode}
+          commentFocusKey={commentFocusKey}
+          activeCommentId={activeCommentId}
+          onActiveCommentIdChange={setActiveCommentId}
+        />
+      )}
 
       <StatusBar
         editor={editor}
