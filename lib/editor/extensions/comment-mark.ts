@@ -5,7 +5,7 @@ import type { EditorView } from '@tiptap/pm/view'
 import type { Comment } from '@/lib/documents/types'
 import { getExtensionStorage } from '../storage'
 
-export interface CommentMarkOptions {
+interface CommentMarkOptions {
   HTMLAttributes: Record<string, unknown>
   onCommentClick?: (commentId: string) => void
 }
@@ -252,21 +252,3 @@ export const CommentMark = Mark.create<CommentMarkOptions, CommentMarkStorage>({
   },
 })
 
-// Helper to get the highlighted text for a comment from the document
-export function getCommentHighlightedText(
-  editor: { state: { doc: { descendants: (callback: (node: { isText: boolean; text?: string; marks: readonly { type: { name: string }; attrs: { commentId?: string } }[] }, pos: number) => void) => void } } },
-  commentId: string
-): string {
-  let text = ''
-  editor.state.doc.descendants((node) => {
-    if (node.isText && node.text) {
-      const commentMark = node.marks.find(
-        m => m.type.name === 'comment' && m.attrs.commentId === commentId
-      )
-      if (commentMark) {
-        text += node.text
-      }
-    }
-  })
-  return text
-}

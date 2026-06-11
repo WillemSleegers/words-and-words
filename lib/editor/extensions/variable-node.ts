@@ -2,7 +2,7 @@ import { Node, mergeAttributes } from '@tiptap/core'
 import { NodeViewRenderer } from '@tiptap/react'
 import type { Variable } from '@/lib/documents/types'
 
-export interface VariableNodeOptions {
+interface VariableNodeOptions {
   HTMLAttributes: Record<string, unknown>
 }
 

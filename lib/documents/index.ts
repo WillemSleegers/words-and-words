@@ -1,5 +1,4 @@
-export type { Document, DocumentMetadata, DocumentStorage, FontFamily } from './types'
-export { localStorageAdapter } from './local-storage'
+export type { Document, DocumentMetadata } from './types'
 
 // Default storage adapter - swap this out later for database
 import { localStorageAdapter } from './local-storage'

@@ -1,0 +1,6 @@
+{
+  "$schema": "https://fallow.tools/schema.json",
+  "ignorePatterns": [
+    "components/ui/**"
+  ]
+}

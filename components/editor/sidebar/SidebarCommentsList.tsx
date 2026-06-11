@@ -107,28 +107,15 @@ export function SidebarCommentsList({
     const { from, to } = editor.state.selection
     if (from !== to) {
       editor.commands.setCommentPreview(from, to)
-    } else {
-      const $pos = editor.state.doc.resolve(from)
-      const parent = $pos.parent
-      if (parent.isTextblock) {
-        const text = parent.textContent
-        const offset = $pos.parentOffset
-        let start = offset
-        let end = offset
-        while (start > 0 && /\w/.test(text[start - 1])) start--
-        while (end < text.length && /\w/.test(text[end])) end++
-        if (start !== end) {
-          const base = from - offset
-          editor.commands.setCommentPreview(base + start, base + end)
-        }
-      }
+    } else if (wordRange) {
+      editor.commands.setCommentPreview(wordRange.from, wordRange.to)
     }
     return () => {
       if (editor && !editor.isDestroyed) {
         editor.commands.clearCommentPreview()
       }
     }
-  }, [editor, addMode, focusKey])
+  }, [editor, addMode, focusKey, wordRange])
 
   // Focus the comment input when entering add mode or re-triggered
   useEffect(() => {
@@ -235,6 +222,17 @@ export function SidebarCommentsList({
     listRef.current?.focus()
   }
 
+  function navigateThread(delta: 1 | -1) {
+    const next = delta > 0
+      ? Math.min(selectedIndex + 1, navigableThreadIds.length - 1)
+      : Math.max(selectedIndex - 1, 0)
+    setSelectedIndex(next)
+    onActiveCommentIdChange?.(navigableThreadIds[next] ?? null)
+    requestAnimationFrame(() => {
+      listRef.current?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+    })
+  }
+
   function handleListKeyDown(e: React.KeyboardEvent) {
     const tag = (e.target as HTMLElement).tagName
     if (tag === 'INPUT') return
@@ -279,20 +277,10 @@ export function SidebarCommentsList({
 
     if (e.key === 'ArrowDown' || (e.key === 'Tab' && !e.shiftKey)) {
       e.preventDefault()
-      const next = Math.min(selectedIndex + 1, navigableThreadIds.length - 1)
-      setSelectedIndex(next)
-      onActiveCommentIdChange?.(navigableThreadIds[next] ?? null)
-      requestAnimationFrame(() => {
-        listRef.current?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: 'nearest' })
-      })
+      navigateThread(1)
     } else if (e.key === 'ArrowUp' || (e.key === 'Tab' && e.shiftKey)) {
       e.preventDefault()
-      const next = Math.max(selectedIndex - 1, 0)
-      setSelectedIndex(next)
-      onActiveCommentIdChange?.(navigableThreadIds[next] ?? null)
-      requestAnimationFrame(() => {
-        listRef.current?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: 'nearest' })
-      })
+      navigateThread(-1)
     } else if (e.key === 'Enter') {
       e.preventDefault()
       expandedViaKeyboard.current = true
