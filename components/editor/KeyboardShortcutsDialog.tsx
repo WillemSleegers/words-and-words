@@ -41,7 +41,7 @@ const baseShortcutGroups: ShortcutGroup[] = [
       { keys: ['Mod', 'I'], description: 'Italic', markdown: '*text*' },
       { keys: ['Mod', 'U'], description: 'Underline' },
       { keys: ['Mod', 'Shift', 'S'], description: 'Strikethrough', markdown: '~~text~~' },
-      { keys: ['Mod', '`'], description: 'Inline code', markdown: '`code`' },
+      { keys: ['Mod', 'E'], description: 'Inline code', markdown: '`code`' },
       { keys: ['Mod', 'Shift', 'L'], description: 'Align left' },
       { keys: ['Mod', 'Shift', 'E'], description: 'Align center' },
       { keys: ['Mod', 'Shift', 'R'], description: 'Align right' },
@@ -51,6 +51,8 @@ const baseShortcutGroups: ShortcutGroup[] = [
   {
     title: 'Headings',
     shortcuts: [
+      { keys: ['Mod', 'Alt', '0'], description: 'Title' },
+      { keys: ['Mod', 'Alt', '9'], description: 'Subtitle' },
       { keys: ['Mod', 'Alt', '1'], description: 'Heading 1', markdown: '# ' },
       { keys: ['Mod', 'Alt', '2'], description: 'Heading 2', markdown: '## ' },
       { keys: ['Mod', 'Alt', '3'], description: 'Heading 3', markdown: '### ' },
@@ -61,7 +63,7 @@ const baseShortcutGroups: ShortcutGroup[] = [
     title: 'Lists & Blocks',
     shortcuts: [
       { keys: ['Mod', 'Shift', '8'], description: 'Bullet list', markdown: '- ' },
-      { keys: ['Mod', 'Shift', '9'], description: 'Numbered list', markdown: '1. ' },
+      { keys: ['Mod', 'Shift', '7'], description: 'Numbered list', markdown: '1. ' },
       { keys: ['Mod', 'Shift', 'B'], description: 'Blockquote', markdown: '> ' },
       { keys: ['Mod', 'Alt', 'C'], description: 'Code block', markdown: '```' },
     ],
@@ -71,7 +73,6 @@ const baseShortcutGroups: ShortcutGroup[] = [
     shortcuts: [
       { keys: ['Mod', 'Z'], description: 'Undo' },
       { keys: ['Mod', 'Shift', 'Z'], description: 'Redo' },
-      { keys: ['Mod', 'K'], description: 'Insert link' },
       { keys: ['Mod', 'Shift', 'M'], description: 'Add comment' },
       { keys: ['Mod', 'A'], description: 'Select all' },
     ],

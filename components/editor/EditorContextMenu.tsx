@@ -130,7 +130,7 @@ export function EditorContextMenu({
             <ContextMenuItem onSelect={() => editor.chain().focus().toggleStrike().run()}>
               <Strikethrough className="mr-2 size-4" />
               Strikethrough
-              <ContextMenuShortcut>⌘⇧X</ContextMenuShortcut>
+              <ContextMenuShortcut>⌘⇧S</ContextMenuShortcut>
             </ContextMenuItem>
             <ContextMenuItem onSelect={() => editor.chain().focus().toggleCode().run()}>
               <Code className="mr-2 size-4" />
@@ -240,7 +240,6 @@ export function EditorContextMenu({
         }}>
           <Link className="mr-2 size-4" />
           Insert Link
-          <ContextMenuShortcut>⌘K</ContextMenuShortcut>
         </ContextMenuItem>
         {onInsertVariable && (
           <ContextMenuItem onSelect={onInsertVariable}>
