@@ -36,6 +36,19 @@ export function getDocumentTitle(editor: Editor | null): string {
   return titleText || firstHeadingText || "Untitled"
 }
 
+/**
+ * Initial HTML for a new document: a title node holding `title`, followed by an
+ * empty paragraph to start writing in. Seeding the title node keeps the title
+ * entered on creation, since `getDocumentTitle` derives it from the content.
+ */
+export function createDocumentContent(title: string): string {
+  const escaped = title
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+  return `<div data-type="title">${escaped}</div><p></p>`
+}
+
 export function getCurrentSectionInfo(editor: Editor | null) {
   if (!editor) return null
 

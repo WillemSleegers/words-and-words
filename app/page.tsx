@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { useSettings } from "@/hooks/use-settings"
 import { documentStorage, type DocumentMetadata } from "@/lib/documents"
+import { createDocumentContent } from "@/lib/editor/commands"
 import type { Settings } from "@/lib/settings"
 import { FileText, Monitor, Moon, Plus, Settings as SettingsIcon, Sun, Trash2 } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -53,7 +54,8 @@ export default function DocumentsPage() {
   async function createDocument() {
     if (!newDocTitle.trim()) return
 
-    const doc = await documentStorage.create(newDocTitle.trim())
+    const title = newDocTitle.trim()
+    const doc = await documentStorage.create(title, createDocumentContent(title))
     setNewDocTitle("")
     setIsDialogOpen(false)
     router.push(`/editor/${doc.id}`)

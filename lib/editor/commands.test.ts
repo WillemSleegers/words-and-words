@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { Editor } from "@tiptap/core"
 import StarterKit from "@tiptap/starter-kit"
 import { Title, Subtitle } from "./extensions/title-subtitle"
-import { getDocumentTitle } from "./commands"
+import { createDocumentContent, getDocumentTitle } from "./commands"
 
 let editor: Editor | null = null
 
@@ -49,5 +49,24 @@ describe("getDocumentTitle", () => {
   it("falls back when the title node is empty", () => {
     const e = makeEditor('<div data-type="title"></div><h1>Heading</h1>')
     expect(getDocumentTitle(e)).toBe("Heading")
+  })
+})
+
+describe("createDocumentContent", () => {
+  it("seeds a title node that getDocumentTitle reads back", () => {
+    const e = makeEditor(createDocumentContent("Mijn verslag"))
+    expect(getDocumentTitle(e)).toBe("Mijn verslag")
+  })
+
+  it("escapes HTML in the title", () => {
+    const title = `<b>Q&A</b> "notes"`
+    const e = makeEditor(createDocumentContent(title))
+    expect(getDocumentTitle(e)).toBe(title)
+  })
+
+  it("leaves an empty paragraph after the title to write in", () => {
+    const e = makeEditor(createDocumentContent("Doc"))
+    expect(e.state.doc.childCount).toBe(2)
+    expect(e.state.doc.child(1).type.name).toBe("paragraph")
   })
 })
