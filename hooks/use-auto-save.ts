@@ -71,10 +71,19 @@ export function useAutoSave({ editor, document, onSaved }: UseAutoSaveOptions) {
       timeoutRef.current = setTimeout(() => saveRef.current(), AUTO_SAVE_DELAY_MS)
     }
 
+    // Run a pending debounced save right away instead of dropping it, so edits
+    // made just before leaving (Back button, closing the tab) are kept. Tiptap
+    // destroys the editor on a later tick, so it is still readable here.
+    const flush = () => {
+      if (timeoutRef.current) saveRef.current()
+    }
+
     editor.on("update", handleUpdate)
+    window.addEventListener("pagehide", flush)
     return () => {
       editor.off("update", handleUpdate)
-      if (timeoutRef.current) clearTimeout(timeoutRef.current)
+      window.removeEventListener("pagehide", flush)
+      flush()
     }
   }, [editor])
 

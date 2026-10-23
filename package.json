@@ -53,6 +53,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@testing-library/react": "^16.3.3",
     "@types/file-saver": "^2",
     "@types/node": "^26.6.5",
     "@types/react": "^19",
