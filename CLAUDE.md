@@ -74,4 +74,5 @@ globally via `showCollapsibleSections`.
 - **React Compiler** (`reactCompiler: true`): **never add manual `useCallback`/`useMemo`**
 - **No timeout hacks**: don't use `setTimeout` to paper over render/ordering races — fix the root cause. Intentional time-based behavior (auto-save debounce, "Saved" indicator) is fine.
 - **OKLCH colors**: use direct `oklch()` values, not relative `oklch(from var(...))` (limited browser support).
-- **Tests**: Vitest (`npm test`), files next to code (`*.test.ts`), jsdom + `vitest.setup.ts` localStorage polyfill.
+- **Package manager**: pnpm. Overrides and build-script approvals live in `pnpm-workspace.yaml`.
+- **Tests**: Vitest (`pnpm test`), files next to code (`*.test.ts`), jsdom + `vitest.setup.ts` localStorage polyfill.

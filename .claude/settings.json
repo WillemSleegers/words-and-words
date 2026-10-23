@@ -1,5 +1,5 @@
 {
   "permissions": {
-    "allow": ["Bash(npm test *)", "Bash(npx fallow *)"]
+    "allow": ["Bash(pnpm test *)", "Bash(pnpm dlx fallow *)"]
   }
 }
