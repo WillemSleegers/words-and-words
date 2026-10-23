@@ -3,6 +3,7 @@
 import type { Editor } from '@tiptap/react'
 import { useTableOfContents, type TocHeading } from '@/hooks/use-table-of-contents'
 import { getHeadingKey, type CollapsibleHeadingsStorage } from '@/lib/editor/extensions/collapsible-headings'
+import { getExtensionStorage } from '@/lib/editor/storage'
 import { cn } from '@/lib/utils'
 
 interface TableOfContentsProps {
@@ -18,8 +19,8 @@ export function TableOfContents({ editor, className }: TableOfContentsProps) {
   function jumpToHeading(heading: TocHeading) {
     if (!editor) return
 
-    const storage = editor.storage as { collapsibleHeadings?: CollapsibleHeadingsStorage }
-    if (storage.collapsibleHeadings && !heading.isTitle) {
+    const storage = getExtensionStorage<CollapsibleHeadingsStorage | undefined>(editor, 'collapsibleHeadings')
+    if (storage && !heading.isTitle) {
       let needsUpdate = false
 
       // Get only the non-title headings for calculating collapsed sections
@@ -32,7 +33,7 @@ export function TableOfContents({ editor, className }: TableOfContentsProps) {
         if (precedingHeading.headingIndex === undefined) continue
 
         const key = getHeadingKey(precedingHeading.level, precedingHeading.text, precedingHeading.headingIndex)
-        if (!storage.collapsibleHeadings.collapsedHeadings.has(key)) continue
+        if (!storage.collapsedHeadings.has(key)) continue
 
         // Find where this collapsed section ends (next heading of same or lower level)
         const endIndex = nonTitleHeadings.findIndex(
@@ -42,7 +43,7 @@ export function TableOfContents({ editor, className }: TableOfContentsProps) {
 
         // If target is within this collapsed section, expand it
         if (targetIndex < sectionEndsAt) {
-          storage.collapsibleHeadings.collapsedHeadings.delete(key)
+          storage.collapsedHeadings.delete(key)
           needsUpdate = true
         }
       }
@@ -50,8 +51,8 @@ export function TableOfContents({ editor, className }: TableOfContentsProps) {
       // Also expand the target heading itself if it's collapsed
       if (heading.headingIndex !== undefined) {
         const targetKey = getHeadingKey(heading.level, heading.text, heading.headingIndex)
-        if (storage.collapsibleHeadings.collapsedHeadings.has(targetKey)) {
-          storage.collapsibleHeadings.collapsedHeadings.delete(targetKey)
+        if (storage.collapsedHeadings.has(targetKey)) {
+          storage.collapsedHeadings.delete(targetKey)
           needsUpdate = true
         }
       }

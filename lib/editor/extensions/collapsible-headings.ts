@@ -1,9 +1,6 @@
 import { Extension } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, EditorView } from '@tiptap/pm/view'
-import { createRoot, Root } from 'react-dom/client'
-import { createElement } from 'react'
-import { CollapseToggleButton } from '@/components/editor/CollapseToggleButton'
 
 export interface CollapsibleHeadingsStorage {
   collapsedHeadings: Set<string>
@@ -17,71 +14,59 @@ export function getHeadingKey(level: number, text: string, index: number): strin
 
 const collapsibleHeadingsPluginKey = new PluginKey('collapsibleHeadings')
 
-// Store roots and update functions by heading key
-const widgetData = new Map<string, {
-  element: HTMLElement
-  root: Root
-  update: (isCollapsed: boolean) => void
-}>()
+const SVG_NS = 'http://www.w3.org/2000/svg'
+// Lucide chevron-right / chevron-down
+const CHEVRON_RIGHT_PATH = 'm9 18 6-6-6-6'
+const CHEVRON_DOWN_PATH = 'm6 9 6 6 6-6'
 
+// Builds the chevron toggle as plain DOM. Its decoration key includes the
+// collapsed state, so ProseMirror creates a fresh widget whenever that state
+// changes; each widget is owned by its editor's view and holds no state.
 function createChevronWidget(
   key: string,
-  initialIsCollapsed: boolean,
-  storage: CollapsibleHeadingsStorage
+  isCollapsed: boolean,
+  storage: CollapsibleHeadingsStorage,
+  view: EditorView
 ): HTMLElement {
-  // If we already have a widget for this heading, return it
-  // (ProseMirror caches by key, so this shouldn't happen, but just in case)
-  const existing = widgetData.get(key)
-  if (existing) {
-    return existing.element
-  }
-
   const wrapper = document.createElement('span')
   wrapper.className = 'heading-collapse-wrapper'
   wrapper.setAttribute('contenteditable', 'false')
 
-  const handleToggle = () => {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = isCollapsed ? 'heading-collapse-toggle collapsed' : 'heading-collapse-toggle'
+  button.setAttribute('aria-label', isCollapsed ? 'Expand section' : 'Collapse section')
+  button.addEventListener('mousedown', (e) => {
+    e.preventDefault()
+    e.stopPropagation()
     if (storage.collapsedHeadings.has(key)) {
       storage.collapsedHeadings.delete(key)
     } else {
       storage.collapsedHeadings.add(key)
     }
-
-    if (storage.editorView) {
-      storage.editorView.dispatch(
-        storage.editorView.state.tr.setMeta('collapsibleHeadingsUpdate', true)
-      )
-    }
-  }
-
-  const render = (isCollapsed: boolean) => {
-    root.render(
-      createElement(CollapseToggleButton, {
-        key: `${key}-${isCollapsed}`,
-        isCollapsed,
-        onToggle: handleToggle,
-      })
-    )
-  }
-
-  const root = createRoot(wrapper)
-
-  widgetData.set(key, {
-    element: wrapper,
-    root,
-    update: render,
+    view.dispatch(view.state.tr.setMeta('collapsibleHeadingsUpdate', true))
   })
 
-  render(initialIsCollapsed)
+  const svg = document.createElementNS(SVG_NS, 'svg')
+  for (const [name, value] of Object.entries({
+    width: '20',
+    height: '20',
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '2',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+  })) {
+    svg.setAttribute(name, value)
+  }
+  const path = document.createElementNS(SVG_NS, 'path')
+  path.setAttribute('d', isCollapsed ? CHEVRON_RIGHT_PATH : CHEVRON_DOWN_PATH)
+  svg.append(path)
+  button.append(svg)
+  wrapper.append(button)
 
   return wrapper
-}
-
-function updateAllWidgets(storage: CollapsibleHeadingsStorage) {
-  widgetData.forEach((data, key) => {
-    const isCollapsed = storage.collapsedHeadings.has(key)
-    data.update(isCollapsed)
-  })
 }
 
 export const CollapsibleHeadings = Extension.create<object, CollapsibleHeadingsStorage>({
@@ -104,10 +89,6 @@ export const CollapsibleHeadings = Extension.create<object, CollapsibleHeadingsS
         view: (view) => {
           storage.editorView = view
           return {
-            update: () => {
-              // Update all widgets with current collapsed state
-              updateAllWidgets(storage)
-            },
             destroy: () => {
               storage.editorView = null
             },
@@ -154,10 +135,10 @@ export const CollapsibleHeadings = Extension.create<object, CollapsibleHeadingsS
                 decorations.push(
                   Decoration.widget(
                     heading.pos + 1,
-                    () => createChevronWidget(heading.key, isCollapsed, storage),
+                    (view) => createChevronWidget(heading.key, isCollapsed, storage, view),
                     {
                       side: -1,
-                      key: `chevron-${heading.key}`,
+                      key: `chevron-${heading.key}-${isCollapsed}`,
                       stopEvent: () => true,
                     }
                   )

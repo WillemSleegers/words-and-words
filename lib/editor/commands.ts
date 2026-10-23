@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/react'
-import type { CollapsibleHeadingsStorage } from './extensions/collapsible-headings'
+import { getHeadingKey, type CollapsibleHeadingsStorage } from './extensions/collapsible-headings'
 import { getExtensionStorage } from './storage'
 
 export const fonts = [
@@ -87,7 +87,7 @@ export function getCurrentSectionInfo(editor: Editor | null) {
 
   if (!currentHeading) return null
 
-  const key = `${currentHeading.level}-${currentHeading.index}-${currentHeading.text.slice(0, 50)}`
+  const key = getHeadingKey(currentHeading.level, currentHeading.text, currentHeading.index)
   const storage = getExtensionStorage<CollapsibleHeadingsStorage>(editor, 'collapsibleHeadings')
   const isCollapsed = storage?.collapsedHeadings?.has(key) ?? false
 
