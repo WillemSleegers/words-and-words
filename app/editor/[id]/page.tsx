@@ -99,9 +99,10 @@ export default function EditorPage({ params }: EditorPageProps) {
 
   // Load the document's content into the editor once both are ready. The editor
   // is the source of truth from here on, so we only seed it while still empty.
+  // Loading isn't an edit, so it must not emit `update` (which would auto-save).
   useEffect(() => {
     if (editor && document && !editor.isDestroyed && editor.isEmpty) {
-      editor.commands.setContent(document.content)
+      editor.commands.setContent(document.content, { emitUpdate: false })
     }
   }, [editor, document])
 
