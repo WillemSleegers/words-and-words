@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/react'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { getHeadingKey, type CollapsibleHeadingsStorage } from './extensions/collapsible-headings'
 import { getExtensionStorage } from './storage'
 
@@ -47,6 +48,33 @@ export function createDocumentContent(title: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
   return `<div data-type="title">${escaped}</div><p></p>`
+}
+
+// Letters (including accented ones like é and ë), digits and underscores
+const WORD_CHAR = /[\p{L}\p{M}\p{N}_]/u
+
+/**
+ * The range of the word containing (or touching) `pos`, or null when `pos` is
+ * not next to a word character or not inside a textblock.
+ */
+export function getWordRangeAt(
+  doc: ProseMirrorNode,
+  pos: number,
+): { from: number; to: number } | null {
+  const $pos = doc.resolve(pos)
+  const parent = $pos.parent
+  if (!parent.isTextblock) return null
+
+  const text = parent.textContent
+  const offset = $pos.parentOffset
+  let start = offset
+  let end = offset
+  while (start > 0 && WORD_CHAR.test(text[start - 1])) start--
+  while (end < text.length && WORD_CHAR.test(text[end])) end++
+  if (start === end) return null
+
+  const base = pos - offset
+  return { from: base + start, to: base + end }
 }
 
 export function getCurrentSectionInfo(editor: Editor | null) {

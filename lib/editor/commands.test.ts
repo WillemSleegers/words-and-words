@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { Editor } from "@tiptap/core"
 import StarterKit from "@tiptap/starter-kit"
 import { Title, Subtitle } from "./extensions/title-subtitle"
-import { createDocumentContent, getDocumentTitle } from "./commands"
+import { createDocumentContent, getDocumentTitle, getWordRangeAt } from "./commands"
 
 let editor: Editor | null = null
 
@@ -68,5 +68,31 @@ describe("createDocumentContent", () => {
     const e = makeEditor(createDocumentContent("Doc"))
     expect(e.state.doc.childCount).toBe(2)
     expect(e.state.doc.child(1).type.name).toBe("paragraph")
+  })
+})
+
+describe("getWordRangeAt", () => {
+  // Text of the word at `offset` within the first paragraph
+  function wordAt(html: string, offset: number): string | null {
+    const e = makeEditor(html)
+    const range = getWordRangeAt(e.state.doc, 1 + offset)
+    return range ? e.state.doc.textBetween(range.from, range.to) : null
+  }
+
+  it("finds the word around the cursor", () => {
+    expect(wordAt("<p>hello world</p>", 8)).toBe("world")
+  })
+
+  it("includes accented letters", () => {
+    expect(wordAt("<p>een café vandaag</p>", 6)).toBe("café")
+    expect(wordAt("<p>één ruïne</p>", 6)).toBe("ruïne")
+  })
+
+  it("finds the word when the cursor is right after it", () => {
+    expect(wordAt("<p>hello world</p>", 5)).toBe("hello")
+  })
+
+  it("returns null between punctuation and a space", () => {
+    expect(wordAt("<p>a, b</p>", 2)).toBeNull()
   })
 })

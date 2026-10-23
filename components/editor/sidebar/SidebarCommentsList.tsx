@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Check, ChevronRight } from 'lucide-react'
 import type { Comment } from '@/lib/documents/types'
+import { getWordRangeAt } from '@/lib/editor/commands'
 import { SidebarHeader } from './SidebarHeader'
 import { CommentThreadDetail } from './CommentThreadDetail'
 
@@ -80,24 +81,10 @@ export function SidebarCommentsList({
     commentIdsInDocStr ? commentIdsInDocStr.split(',') : []
   )
 
-  // Compute word range at cursor for auto-select
-  const wordRange = (() => {
-    if (!editor) return null
-    const { from, to } = editor.state.selection
-    if (from !== to) return null
-    const $pos = editor.state.doc.resolve(from)
-    const parent = $pos.parent
-    if (!parent.isTextblock) return null
-    const text = parent.textContent
-    const offset = $pos.parentOffset
-    let start = offset
-    let end = offset
-    while (start > 0 && /\w/.test(text[start - 1])) start--
-    while (end < text.length && /\w/.test(text[end])) end++
-    if (start === end) return null
-    const base = from - offset
-    return { from: base + start, to: base + end }
-  })()
+  // Word range at the cursor, used to comment on a word without selecting it
+  const wordRange = editor && editor.state.selection.empty
+    ? getWordRangeAt(editor.state.doc, editor.state.selection.from)
+    : null
 
   const canComment = hasSelection || wordRange !== null
 
