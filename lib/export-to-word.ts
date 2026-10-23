@@ -211,20 +211,7 @@ function parseBlockElement(el: HTMLElement, variables: Variable[] = []): DocxChi
 
   // Lists
   if (tag === 'ul' || tag === 'ol') {
-    const isOrdered = tag === 'ol'
-    let index = 1
-    for (const li of Array.from(el.querySelectorAll(':scope > li'))) {
-      const bullet = isOrdered ? `${index}. ` : '• '
-      const children = parseInlineContent(li, {}, variables)
-      results.push(
-        new Paragraph({
-          children: [new TextRun({ text: bullet }), ...children],
-          indent: { left: 720 },
-        })
-      )
-      index++
-    }
-    return results
+    return parseList(el, variables)
   }
 
   // Code blocks
@@ -296,6 +283,22 @@ function parseBlockElement(el: HTMLElement, variables: Variable[] = []): DocxChi
     return results
   }
 
+  // Title and subtitle nodes. Their text is inline, so they need handling
+  // before the generic div case below, which only walks child elements.
+  const dataType = el.getAttribute('data-type')
+  if (tag === 'div' && (dataType === 'title' || dataType === 'subtitle')) {
+    results.push(
+      new Paragraph({
+        children: parseInlineContent(el, {}, variables),
+        ...(dataType === 'title'
+          ? { heading: HeadingLevel.TITLE }
+          : { style: 'Subtitle' }),
+        alignment,
+      })
+    )
+    return results
+  }
+
   // Divs and other containers - process children
   if (tag === 'div' || tag === 'section' || tag === 'article') {
     for (const child of Array.from(el.children)) {
@@ -318,6 +321,42 @@ function parseBlockElement(el: HTMLElement, variables: Variable[] = []): DocxChi
   return results
 }
 
+// Each list item becomes a paragraph with a bullet or number. Nested lists are
+// emitted after their parent item with a deeper indent, rather than having
+// their text merged into the parent item.
+function parseList(el: HTMLElement, variables: Variable[], level = 0): Paragraph[] {
+  const results: Paragraph[] = []
+  const isOrdered = el.tagName.toLowerCase() === 'ol'
+  let index = Number(el.getAttribute('start') ?? 1)
+
+  for (const li of Array.from(el.querySelectorAll(':scope > li'))) {
+    const bullet = isOrdered ? `${index}. ` : '• '
+    const children: (TextRun | ExternalHyperlink)[] = []
+    const nestedLists: HTMLElement[] = []
+
+    for (const child of Array.from(li.childNodes)) {
+      if (child instanceof HTMLElement && /^(ul|ol)$/i.test(child.tagName)) {
+        nestedLists.push(child)
+      } else {
+        children.push(...parseInlineContent(child, {}, variables))
+      }
+    }
+
+    results.push(
+      new Paragraph({
+        children: [new TextRun({ text: bullet }), ...children],
+        indent: { left: 720 * (level + 1) },
+      })
+    )
+    for (const nested of nestedLists) {
+      results.push(...parseList(nested, variables, level + 1))
+    }
+    index++
+  }
+
+  return results
+}
+
 function htmlToDocxElements(html: string, variables: Variable[] = []): DocxChild[] {
   const parser = new DOMParser()
   const doc = parser.parseFromString(html, 'text/html')
@@ -335,19 +374,48 @@ function htmlToDocxElements(html: string, variables: Variable[] = []): DocxChild
   return elements
 }
 
-export async function exportToWord(
-  editor: Editor,
-  title: string,
+/** Filename for the exported file. Removes only characters that filesystems reject. */
+export function getExportFilename(title: string): string {
+  return `${title.replace(/[\\/:*?"<>|]/g, '').trim() || 'document'}.docx`
+}
+
+export function buildWordDocument(
+  html: string,
   font: FontFamily = 'system',
   variables: Variable[] = []
-): Promise<void> {
-  const html = editor.getHTML()
+): Document {
   const docxElements = htmlToDocxElements(html, variables)
   const wordFont = getWordFont(font)
 
-  const doc = new Document({
+  return new Document({
     styles: {
+      paragraphStyles: [
+        {
+          id: 'Subtitle',
+          name: 'Subtitle',
+          basedOn: 'Normal',
+          next: 'Normal',
+          run: {
+            font: wordFont,
+            size: 30, // 15pt
+            color: '595959',
+          },
+          paragraph: {
+            spacing: { after: 240 },
+          },
+        },
+      ],
       default: {
+        title: {
+          run: {
+            font: wordFont,
+            size: 56, // 28pt
+            bold: true,
+          },
+          paragraph: {
+            spacing: { after: 80 },
+          },
+        },
         document: {
           run: {
             font: wordFont,
@@ -408,8 +476,15 @@ export async function exportToWord(
       },
     ],
   })
+}
 
+export async function exportToWord(
+  editor: Editor,
+  title: string,
+  font: FontFamily = 'system',
+  variables: Variable[] = []
+): Promise<void> {
+  const doc = buildWordDocument(editor.getHTML(), font, variables)
   const blob = await Packer.toBlob(doc)
-  const filename = `${title.replace(/[^a-zA-Z0-9\s-]/g, '').trim() || 'document'}.docx`
-  saveAs(blob, filename)
+  saveAs(blob, getExportFilename(title))
 }
