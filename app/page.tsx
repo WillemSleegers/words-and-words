@@ -39,6 +39,7 @@ export default function DocumentsPage() {
   const [newDocTitle, setNewDocTitle] = useState("")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<DocumentMetadata | null>(null)
 
   useEffect(() => {
     loadDocuments()
@@ -61,9 +62,10 @@ export default function DocumentsPage() {
     router.push(`/editor/${doc.id}`)
   }
 
-  async function deleteDocument(id: string, e: React.MouseEvent) {
-    e.stopPropagation()
-    await documentStorage.delete(id)
+  async function confirmDelete() {
+    if (!pendingDelete) return
+    await documentStorage.delete(pendingDelete.id)
+    setPendingDelete(null)
     await loadDocuments()
   }
 
@@ -184,7 +186,11 @@ export default function DocumentsPage() {
                     variant="ghost"
                     size="icon"
                     className="opacity-0 group-hover:opacity-100 transition-opacity -mt-1 -mr-2"
-                    onClick={(e) => deleteDocument(doc.id, e)}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setPendingDelete(doc)
+                    }}
+                    aria-label={`Delete ${doc.title}`}
                   >
                     <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
                   </Button>
@@ -194,6 +200,28 @@ export default function DocumentsPage() {
           ))}
         </div>
       )}
+
+      <Dialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete &ldquo;{pendingDelete?.title}&rdquo;?</DialogTitle>
+            <DialogDescription>
+              This permanently deletes the document. It can&apos;t be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingDelete(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={confirmDelete}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   )
 }
