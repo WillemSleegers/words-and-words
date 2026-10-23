@@ -193,8 +193,9 @@ export const SearchHighlight = Extension.create<object, SearchHighlightStorage>(
 
           const match = currentMatches[storage.currentIndex]
 
-          // Replace using the provided transaction
-          tr.replaceWith(match.from, match.to, editor.schema.text(replacement))
+          // insertText keeps the matched text's marks and deletes the range when
+          // the replacement is empty (an empty text node would throw)
+          tr.insertText(replacement, match.from, match.to)
           tr.setMeta('searchHighlightUpdate', true)
 
           if (dispatch) {
@@ -226,7 +227,7 @@ export const SearchHighlight = Extension.create<object, SearchHighlightStorage>(
 
           // Add all replacements to the provided transaction
           for (const match of matchesToReplace) {
-            tr.replaceWith(match.from, match.to, editor.schema.text(replacement))
+            tr.insertText(replacement, match.from, match.to)
           }
           tr.setMeta('searchHighlightUpdate', true)
 
