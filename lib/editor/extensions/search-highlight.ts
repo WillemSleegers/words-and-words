@@ -3,6 +3,7 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, EditorView } from '@tiptap/pm/view'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { getExtensionStorage } from '../storage'
+import { scrollPosIntoView } from '../scroll'
 
 export interface SearchMatch {
   from: number
@@ -18,12 +19,6 @@ export interface SearchHighlightStorage {
 }
 
 const searchHighlightPluginKey = new PluginKey('searchHighlight')
-
-// Helper to check if user prefers reduced motion
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
 
 function findMatches(
   doc: ProseMirrorNode,
@@ -117,19 +112,7 @@ export const SearchHighlight = Extension.create<object, SearchHighlightStorage>(
 
           // Scroll to match and trigger decoration update (without focusing editor)
           if (storage.editorView) {
-            const coords = storage.editorView.coordsAtPos(match.from)
-            const editorRect = storage.editorView.dom.getBoundingClientRect()
-
-            // Scroll if match is outside visible area
-            if (coords.top < editorRect.top || coords.bottom > editorRect.bottom) {
-              const scrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth'
-              const element = storage.editorView.domAtPos(match.from)
-              if (element.node instanceof HTMLElement) {
-                element.node.scrollIntoView({ block: 'center', behavior: scrollBehavior })
-              } else if (element.node.parentElement) {
-                element.node.parentElement.scrollIntoView({ block: 'center', behavior: scrollBehavior })
-              }
-            }
+            scrollPosIntoView(storage.editorView, match.from)
 
             // Trigger decoration re-render
             storage.editorView.dispatch(
@@ -154,19 +137,7 @@ export const SearchHighlight = Extension.create<object, SearchHighlightStorage>(
 
           // Scroll to match and trigger decoration update (without focusing editor)
           if (storage.editorView) {
-            const coords = storage.editorView.coordsAtPos(match.from)
-            const editorRect = storage.editorView.dom.getBoundingClientRect()
-
-            // Scroll if match is outside visible area
-            if (coords.top < editorRect.top || coords.bottom > editorRect.bottom) {
-              const scrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth'
-              const element = storage.editorView.domAtPos(match.from)
-              if (element.node instanceof HTMLElement) {
-                element.node.scrollIntoView({ block: 'center', behavior: scrollBehavior })
-              } else if (element.node.parentElement) {
-                element.node.parentElement.scrollIntoView({ block: 'center', behavior: scrollBehavior })
-              }
-            }
+            scrollPosIntoView(storage.editorView, match.from)
 
             // Trigger decoration re-render
             storage.editorView.dispatch(

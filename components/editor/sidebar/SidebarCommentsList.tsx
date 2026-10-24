@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Check, ChevronRight } from 'lucide-react'
 import type { Comment } from '@/lib/documents/types'
 import { getWordRangeAt } from '@/lib/editor/commands'
+import { scrollPosIntoView } from '@/lib/editor/scroll'
 import { SidebarHeader } from './SidebarHeader'
 import { CommentThreadDetail } from './CommentThreadDetail'
 
@@ -344,10 +345,8 @@ export function SidebarCommentsList({
     })
 
     if (foundPos !== null) {
-      editor.chain().focus().setTextSelection(foundPos).run()
-      const coords = editor.view.coordsAtPos(foundPos)
-      const element = document.elementFromPoint(coords.left, coords.top)
-      element?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      editor.chain().focus(null, { scrollIntoView: false }).setTextSelection(foundPos).run()
+      scrollPosIntoView(editor.view, foundPos)
     }
   }
 
