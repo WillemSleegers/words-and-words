@@ -9,17 +9,15 @@ A minimal, distraction-free text editor.
 - **Styling**: Tailwind CSS with OKLCH colors
 - **Components**: shadcn/ui
 
-## Design Philosophy
+## UI/UX
 
-**Keyboard-first, command palette-centric.** The command sidebar (Cmd+Shift+P)
-is the single, complete place to access every feature — formatting, settings,
-navigation, export, comments, find/replace. New features belong there first.
+UI/UX principles and decisions (layout, nav bar, sidebar, comments UX, etc.)
+live in `DESIGN_DECISIONS.md`. Follow them, and update that file when a UI/UX
+decision is made or reversed.
 
-Frequent actions also get accelerators (these supplement, never replace, the
-palette): right-click context menu, keyboard shortcuts (Cmd+B/I/F…), and
-one-click Table of Contents navigation.
+@DESIGN_DECISIONS.md
 
-## Design Decisions
+## Architecture
 
 ### Settings
 
@@ -33,8 +31,8 @@ The **Tiptap editor is the single source of truth for content** — its HTML is
 never mirrored into React state. `hooks/use-auto-save.ts` subscribes to the
 editor's `update` event and debounces a save (1s), reading `editor.getHTML()`
 and the derived title (`getDocumentTitle`) at save time. Cmd+S → `saveNow()`.
-Save status (`idle/saving/saved/error`) shows in `StatusBar`; failures surface
-as an error dot, never swallowed.
+Save status (`idle/saving/saved/error`) is passed to `EditorNavBar`; failures
+must surface there, never be swallowed.
 
 This is deliberately event-driven: "save after an edit" is an event, so it lives
 in an editor subscription, not an effect watching mirrored state.
@@ -47,8 +45,6 @@ Text-anchored comments with threaded replies, managed via the CommandSidebar:
 
 - **Comment Mark**: Tiptap Mark (`comment-mark.ts`) wrapping text in `<span data-comment-id="..." class="comment-highlight">`
 - **Data model**: Flat `Comment[]` on Document with `parentId` (null = root, string = reply)
-- **Creation**: Select text → context menu "Add Comment" / Cmd+Shift+M / palette → sidebar input
-- **Navigation**: Click highlighted text → sidebar thread; click thread → scrolls to text
 - **Toggle**: `showComments` hides highlights via `.comments-disabled` CSS class
 
 ### Document Variables
@@ -64,8 +60,8 @@ heading conflicts. Not collapsible.
 
 ### Collapsible Headings
 
-Chevron toggle on hover; collapsed content hidden with `display: none`. Toggled
-globally via `showCollapsibleSections`.
+Collapsed content hidden with `display: none`. Toggled globally via
+`showCollapsibleSections`.
 
 ## Conventions
 
