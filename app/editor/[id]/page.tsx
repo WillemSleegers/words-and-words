@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, use } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, Command } from "lucide-react"
 import { documentStorage, type Document } from "@/lib/documents"
 import { EditorContent } from "@/components/editor/EditorContent"
 import { useDocumentEditor } from "@/hooks/use-document-editor"
@@ -18,14 +17,9 @@ import type { VariableNodeStorage } from "@/lib/editor/extensions/variable-node"
 import type { CommentMarkStorage } from "@/lib/editor/extensions/comment-mark"
 import { getExtensionStorage } from "@/lib/editor/storage"
 import { useSettings } from "@/hooks/use-settings"
-import { Button } from "@/components/ui/button"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { TableOfContents } from "@/components/editor/TableOfContents"
 import { StatusBar } from "@/components/editor/StatusBar"
+import { EditorNavBar } from "@/components/editor/EditorNavBar"
 
 interface EditorPageProps {
   params: Promise<{ id: string }>
@@ -243,62 +237,31 @@ export default function EditorPage({ params }: EditorPageProps) {
     <div
       className={`min-h-screen ${settings.editorStyle === "page" ? "bg-canvas" : "bg-background"}`}
     >
-      {/* Floating navigation buttons (fixed to the viewport, above the scrolling
-          document). top-6/x-6 lines the command button up exactly with the
-          sidebar's close button, so opening the palette swaps them in place.
-          A translucent backdrop keeps them legible when text scrolls beneath
-          (on phones and narrow windows the text runs under them). */}
-      <div className="fixed top-6 left-6 z-10 flex items-center gap-2">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => router.push("/")}
-              className="size-8 bg-background/80 backdrop-blur-sm"
-              aria-label="Back to documents"
-            >
-              <ArrowLeft className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="right">
-            <p>Back to documents</p>
-          </TooltipContent>
-        </Tooltip>
-      </div>
-
-      <div className="fixed top-6 right-6 z-10">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => openSidebar("commands")}
-              className="size-8 bg-background/80 backdrop-blur-sm"
-              aria-label="Open command palette"
-            >
-              <Command className="h-4 w-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="left">
-            <p>Commands (⌘⇧P)</p>
-          </TooltipContent>
-        </Tooltip>
-      </div>
+      <EditorNavBar
+        title={document?.title || "Untitled"}
+        onBack={() => router.push("/")}
+        sidebarOpen={sidebarOpen}
+        onToggleSidebar={() =>
+          sidebarOpen ? setSidebarOpen(false) : openSidebar("commands")
+        }
+        showSaveStatus={settings.showSaveStatus}
+        saveStatus={displaySaveStatus}
+        hasUnsavedChanges={hasUnsavedChanges}
+      />
 
       {/* Content flows in normal document flow, so the window provides the
-          native system scrollbar (no nested scroll container). While the
-          sidebar is open, the content shifts left to clear it (see
-          .editor-layout in globals.css). */}
+          native system scrollbar (no nested scroll container). It starts below
+          the fixed nav bar. While the sidebar is open, the content shifts left
+          to clear it (see .editor-layout in globals.css). */}
       <div
-        className={`editor-layout mx-auto px-4 flex justify-center min-h-screen ${settings.showTableOfContents ? "with-toc" : ""} ${sidebarOpen ? "sidebar-open" : ""}`}
+        className={`editor-layout mx-auto px-4 pt-(--nav-height) flex justify-center min-h-screen ${settings.showTableOfContents ? "with-toc" : ""} ${sidebarOpen ? "sidebar-open" : ""}`}
       >
         {/* Table of Contents - positioned to the left of content */}
         {settings.showTableOfContents && (
           <div className="hidden lg:block w-56 shrink-0 mr-4">
             <TableOfContents
               editor={editor}
-              className="sticky top-0 max-h-[calc(100vh-3rem)] overflow-y-auto"
+              className="sticky top-(--nav-height) max-h-[calc(100vh-var(--nav-height)-3rem)] overflow-y-auto"
             />
           </div>
         )}
@@ -345,8 +308,6 @@ export default function EditorPage({ params }: EditorPageProps) {
         editor={editor}
         settings={settings}
         onSettingsChange={updateSettings}
-        saveStatus={displaySaveStatus}
-        hasUnsavedChanges={hasUnsavedChanges}
       />
 
       <KeyboardShortcutsDialog

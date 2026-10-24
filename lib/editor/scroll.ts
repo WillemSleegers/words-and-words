@@ -8,8 +8,8 @@ function prefersReducedMotion(): boolean {
 /**
  * Scrolls the window so document position `pos` is centered in the visible
  * area, unless it is already visible there. The window is the document's
- * scroller. The visible area excludes the root's scroll-padding, which is set
- * while the phone bottom sheet covers the lower part of the screen.
+ * scroller. The visible area excludes the root's scroll-padding: the top is
+ * covered by the nav bar, and the bottom by the phone bottom sheet while open.
  */
 export function scrollPosIntoView(view: EditorView, pos: number): void {
   const coords = view.coordsAtPos(pos)

@@ -39,6 +39,11 @@ export function useDocumentEditor({
       attributes: {
         class: "tiptap-editor focus:outline-none py-8 sm:p-8",
       },
+      // ProseMirror scrolls the selection into view (typing, TOC jumps) using
+      // these instead of CSS scroll-padding. Keep it clear of the fixed nav
+      // bar: 48px = --nav-height (3rem) in globals.css.
+      scrollThreshold: { top: 48, bottom: 0, left: 0, right: 0 },
+      scrollMargin: { top: 48 + 8, bottom: 5, left: 5, right: 5 },
     },
   })
 

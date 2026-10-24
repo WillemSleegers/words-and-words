@@ -144,8 +144,9 @@ export function CommandSidebar({
   // Single shared shell for every mode: positioning, chrome, and the enter/exit
   // animation live here instead of being duplicated across each panel. On
   // phones it is a bottom sheet (--sheet-height, see globals.css) sliding up;
-  // from sm up, a floating island on the right (margins all round, leaving the
-  // document's scrollbar visible in the gap) sliding in from the side. While
+  // from sm up, a floating island on the right below the nav bar (margins all
+  // round, leaving the document's scrollbar visible in the gap) sliding in
+  // from the side. While
   // closing, it ignores clicks and stays mounted until the slide-out ends. The
   // 200ms matches the document's shift in globals.css (.editor-layout), so
   // both move together.
@@ -157,7 +158,7 @@ export function CommandSidebar({
       }}
       className={[
         'fixed left-2 right-2 bottom-2 h-(--sheet-height) rounded-xl border bg-background flex flex-col shadow-lg z-20 overflow-hidden',
-        'sm:left-auto sm:right-4 sm:top-4 sm:bottom-4 sm:w-72 sm:h-auto',
+        'sm:left-auto sm:right-4 sm:top-[calc(var(--nav-height)+1rem)] sm:bottom-4 sm:w-72 sm:h-auto',
         'duration-200 data-[state=closed]:pointer-events-none',
         'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=open]:slide-in-from-right',
         // fill-mode-forwards: hold the final (hidden) frame until React unmounts

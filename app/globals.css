@@ -245,6 +245,13 @@
    On phones the sidebar is a bottom sheet instead (see below). */
 :root {
   --sheet-height: 45dvh;
+  --nav-height: 3rem;
+}
+
+/* The fixed nav bar covers the top --nav-height, so scrolling to a match or
+   comment (scrollPosIntoView) keeps it below the bar. */
+html:has(.editor-layout) {
+  scroll-padding-top: var(--nav-height);
 }
 
 .editor-layout {
