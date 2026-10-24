@@ -185,7 +185,7 @@ export default function DocumentsPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="opacity-0 group-hover:opacity-100 transition-opacity -mt-1 -mr-2"
+                    className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity -mt-1 -mr-2"
                     onClick={(e) => {
                       e.stopPropagation()
                       setPendingDelete(doc)

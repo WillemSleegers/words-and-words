@@ -37,7 +37,7 @@ export function useDocumentEditor({
     },
     editorProps: {
       attributes: {
-        class: "tiptap-editor focus:outline-none p-8",
+        class: "tiptap-editor focus:outline-none py-8 sm:p-8",
       },
     },
   })

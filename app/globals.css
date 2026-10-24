@@ -235,6 +235,55 @@
   @apply bg-muted/50;
 }
 
+/* Editor layout, while the command sidebar is open.
+   From sm (40rem) up the sidebar sits on the right, and the document shifts
+   left just enough to clear it, using spare space on the left first; it only
+   gets narrower when the window is too small for both.
+   --content-width: the centered content (3xl column, plus the TOC at lg+).
+   20rem: sidebar (18rem) + its right margin (1rem) + a 1rem gap.
+   Padding-right needed = content-width + 2 * 20rem - viewport width.
+   On phones the sidebar is a bottom sheet instead (see below). */
+:root {
+  --sheet-height: 45dvh;
+}
+
+.editor-layout {
+  --content-width: 48rem;
+  transition: padding 200ms ease-out;
+}
+
+@media (min-width: 64rem) {
+  .editor-layout.with-toc {
+    --content-width: 63rem;
+  }
+}
+
+@media (min-width: 40rem) {
+  .editor-layout.sidebar-open {
+    padding-right: clamp(1rem, calc(var(--content-width) + 40rem - 100vw), 20rem);
+  }
+}
+
+/* Phones: the sheet covers the bottom --sheet-height (plus its 0.5rem margin).
+   Pad the document so its end can scroll above the sheet, and set the root's
+   scroll-padding so scrolling to a match or comment (scrollPosIntoView)
+   centers it in the part of the screen that is still visible. */
+@media (width < 40rem) {
+  .editor-layout.sidebar-open {
+    padding-bottom: calc(var(--sheet-height) + 0.5rem);
+  }
+
+  html:has(.editor-layout.sidebar-open) {
+    scroll-padding-bottom: calc(var(--sheet-height) + 0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-layout {
+    transition: none;
+  }
+}
+
 /* Collapsible headings */
 .heading-collapse-wrapper {
   position: absolute;

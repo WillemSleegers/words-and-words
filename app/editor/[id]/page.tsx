@@ -245,7 +245,9 @@ export default function EditorPage({ params }: EditorPageProps) {
     >
       {/* Floating navigation buttons (fixed to the viewport, above the scrolling
           document). top-6/x-6 lines the command button up exactly with the
-          sidebar's close button, so opening the palette swaps them in place. */}
+          sidebar's close button, so opening the palette swaps them in place.
+          A translucent backdrop keeps them legible when text scrolls beneath
+          (on phones and narrow windows the text runs under them). */}
       <div className="fixed top-6 left-6 z-10 flex items-center gap-2">
         <Tooltip>
           <TooltipTrigger asChild>
@@ -253,7 +255,7 @@ export default function EditorPage({ params }: EditorPageProps) {
               variant="ghost"
               size="icon"
               onClick={() => router.push("/")}
-              className="size-8"
+              className="size-8 bg-background/80 backdrop-blur-sm"
               aria-label="Back to documents"
             >
               <ArrowLeft className="size-4" />
@@ -272,7 +274,7 @@ export default function EditorPage({ params }: EditorPageProps) {
               variant="ghost"
               size="icon"
               onClick={() => openSidebar("commands")}
-              className="size-8"
+              className="size-8 bg-background/80 backdrop-blur-sm"
               aria-label="Open command palette"
             >
               <Command className="h-4 w-4" />
@@ -285,8 +287,12 @@ export default function EditorPage({ params }: EditorPageProps) {
       </div>
 
       {/* Content flows in normal document flow, so the window provides the
-          native system scrollbar (no nested scroll container). */}
-      <div className="mx-auto px-4 flex justify-center min-h-screen">
+          native system scrollbar (no nested scroll container). While the
+          sidebar is open, the content shifts left to clear it (see
+          .editor-layout in globals.css). */}
+      <div
+        className={`editor-layout mx-auto px-4 flex justify-center min-h-screen ${settings.showTableOfContents ? "with-toc" : ""} ${sidebarOpen ? "sidebar-open" : ""}`}
+      >
         {/* Table of Contents - positioned to the left of content */}
         {settings.showTableOfContents && (
           <div className="hidden lg:block w-56 shrink-0 mr-4">
@@ -297,7 +303,7 @@ export default function EditorPage({ params }: EditorPageProps) {
           </div>
         )}
         <div
-          className={`w-full max-w-3xl p-8 ${settings.editorStyle === "page" ? "bg-background shadow-sm" : ""} ${!settings.showCollapsibleSections ? "collapsible-sections-disabled" : ""} ${!settings.showComments ? "comments-disabled" : ""}`}
+          className={`w-full max-w-3xl py-8 sm:p-8 ${settings.editorStyle === "page" ? "bg-background shadow-sm" : ""} ${!settings.showCollapsibleSections ? "collapsible-sections-disabled" : ""} ${!settings.showComments ? "comments-disabled" : ""}`}
         >
           <EditorContent
             editor={editor}
@@ -311,30 +317,29 @@ export default function EditorPage({ params }: EditorPageProps) {
         </div>
       </div>
 
-      {/* Command Sidebar - floating island overlay on the right */}
-      {sidebarOpen && (
-        <CommandSidebar
-          open={sidebarOpen}
-          onOpenChange={setSidebarOpen}
-          mode={sidebarMode}
-          onModeChange={setSidebarMode}
-          editor={editor}
-          settings={settings}
-          onSettingsChange={updateSettings}
-          onShowShortcuts={() => setShowShortcuts(true)}
-          onShowVariables={() => setShowVariables(true)}
-          documentTitle={document?.title || "Untitled"}
-          documentFont={document?.font || "system"}
-          variables={document?.variables || []}
-          comments={document?.comments || []}
-          onCommentsChange={handleCommentsChange}
-          addCommentMode={addCommentMode}
-          onAddCommentModeChange={setAddCommentMode}
-          commentFocusKey={commentFocusKey}
-          activeCommentId={activeCommentId}
-          onActiveCommentIdChange={setActiveCommentId}
-        />
-      )}
+      {/* Command Sidebar - floating island on the right. Always rendered so it
+          can animate itself out; it unmounts its content once closed. */}
+      <CommandSidebar
+        open={sidebarOpen}
+        onOpenChange={setSidebarOpen}
+        mode={sidebarMode}
+        onModeChange={setSidebarMode}
+        editor={editor}
+        settings={settings}
+        onSettingsChange={updateSettings}
+        onShowShortcuts={() => setShowShortcuts(true)}
+        onShowVariables={() => setShowVariables(true)}
+        documentTitle={document?.title || "Untitled"}
+        documentFont={document?.font || "system"}
+        variables={document?.variables || []}
+        comments={document?.comments || []}
+        onCommentsChange={handleCommentsChange}
+        addCommentMode={addCommentMode}
+        onAddCommentModeChange={setAddCommentMode}
+        commentFocusKey={commentFocusKey}
+        activeCommentId={activeCommentId}
+        onActiveCommentIdChange={setActiveCommentId}
+      />
 
       <StatusBar
         editor={editor}
