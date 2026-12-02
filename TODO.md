@@ -1,3 +1,22 @@
+# Next Up
+
+- [ ] Add a navigation bar to the top of the editor page
+  - Open questions: what goes in it (title, save status, palette button,
+    document menu)? Fixed, or hide while scrolling/writing? Behavior on phones?
+  - Floating buttons: back and ⌘ are fixed at `top-6`; the ⌘ button lines up
+    with the sidebar's close button so opening the palette swaps them in place
+    (`app/editor/[id]/page.tsx`). The bar likely replaces both
+  - Sidebar: the floating island sits at `top-4`; decide whether it goes
+    below the bar or over it (`CommandSidebar.tsx`)
+  - Scrolling: `scrollPosIntoView` (`lib/editor/scroll.ts`) honors the root's
+    `scroll-padding-top`, so a fixed bar only needs to set that for Find and
+    comment "Go to text" to land below it
+  - Table of contents is `sticky top-0`; needs to sit below the bar
+  - Phones: fit with the bottom sheet, the translucent button backdrops, and
+    the `.editor-layout` padding/scroll-padding rules in `globals.css`
+  - `StatusBar` (save status, word count) floats at the bottom; candidates to
+    move into the bar
+
 # To Think About
 
 - [ ] Link click behavior is awkward
